@@ -225,7 +225,6 @@ export function Scoreboard({
 
       {/* Main Broadcast Scoreboard Card */}
       <section className={styles.card} aria-label="Live scoreboard">
-        <div className={styles.accentBar} aria-hidden="true" />
         <div className={styles.body}>
           <div className={styles.scoreRow}>
             <div className={styles.teamScore}>

@@ -55,22 +55,12 @@
   border-radius: var(--radius-md);
   background: var(--surface);
   border: 1px solid var(--outline-variant);
-  border-left: 3px solid transparent;
   transition: var(--theme-transition);
 }
 
-.itemFour {
-  border-left-color: var(--tertiary);
-  background: var(--surface);
-}
-
-.itemSix {
-  border-left-color: var(--secondary);
-  background: var(--surface);
-}
-
+.itemFour,
+.itemSix,
 .itemWicket {
-  border-left-color: var(--error);
   background: var(--surface);
 }
 

@@ -595,8 +595,8 @@
 }
 
 .matchChipActive {
-  background: var(--surface-card);
-  border: 1.5px solid var(--primary);
+  background: var(--surface-container);
+  border: 1px solid var(--outline);
   color: var(--text-primary);
 }
 

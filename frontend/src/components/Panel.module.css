@@ -272,7 +272,6 @@
   border-radius: var(--radius-md);
   background: var(--surface);
   border: 1px solid var(--outline-variant);
-  border-left: 4px solid var(--tertiary);
   font-size: 0.9rem;
   line-height: 1.5;
   color: var(--text-primary);

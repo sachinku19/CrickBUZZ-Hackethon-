@@ -79,11 +79,6 @@
   transition: var(--theme-transition);
 }
 
-.accentBar {
-  height: 3px;
-  background: var(--primary);
-}
-
 .body {
   padding: 18px 20px 16px;
 }
@@ -560,8 +555,8 @@
 }
 
 .overGroupCurrent {
-  background: var(--surface-card);
-  border-color: var(--primary);
+  background: var(--surface-container);
+  border-color: var(--outline-variant);
 }
 
 .overHeader {
