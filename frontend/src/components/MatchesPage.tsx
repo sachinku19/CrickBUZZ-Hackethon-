@@ -84,7 +84,7 @@ export function MatchesPage({
   function scrollCarousel(direction: -1 | 1) {
     const el = trackRef.current;
     if (!el) return;
-    el.scrollBy({ left: direction * 400, behavior: 'smooth' });
+    el.scrollBy({ left: direction * 322, behavior: 'smooth' });
   }
 
   return (
