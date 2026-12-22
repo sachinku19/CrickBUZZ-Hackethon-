@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Clock, Newspaper } from 'lucide-react';
+import { ArrowRight, ChevronDown, Clock, Newspaper } from 'lucide-react';
 import type { CricketNewsItem } from '../types/match.ts';
 import { Avatar } from './Avatar.tsx';
 import styles from './NewsSection.module.css';
@@ -79,8 +79,12 @@ const VARIANT_CLASS: Record<BentoVariant, string> = {
   quad: styles.cardQuad,
 };
 
+const INITIAL_VISIBLE_COUNT = 5; // First 2 editorial rows (2 + 3)
+const LOAD_MORE_STEP = 6; // Adds 2 more rows (e.g. 2 + 4)
+
 export function NewsSection({ articles, loading, onOpenArticle }: NewsSectionProps) {
   const [filter, setFilter] = useState<NewsFilter>('all');
+  const [visibleCount, setVisibleCount] = useState<number>(INITIAL_VISIBLE_COUNT);
 
   const filtered = articles.filter((item) => {
     if (filter === 'team') return item.subjectType === 'team';
@@ -89,7 +93,9 @@ export function NewsSection({ articles, loading, onOpenArticle }: NewsSectionPro
     return true;
   });
 
-  const layouts = buildBentoLayouts(filtered.length);
+  const visibleArticles = filtered.slice(0, visibleCount);
+  const remainingCount = Math.max(0, filtered.length - visibleArticles.length);
+  const layouts = buildBentoLayouts(visibleArticles.length);
 
   return (
     <section className={styles.section} aria-label="Latest cricket news">
@@ -112,7 +118,10 @@ export function NewsSection({ articles, loading, onOpenArticle }: NewsSectionPro
               key={f.key}
               type="button"
               className={`${styles.filterBtn} ${filter === f.key ? styles.filterActive : ''}`}
-              onClick={() => setFilter(f.key)}
+              onClick={() => {
+                setFilter(f.key);
+                setVisibleCount(INITIAL_VISIBLE_COUNT);
+              }}
               aria-pressed={filter === f.key}
             >
               {f.label}
@@ -126,8 +135,9 @@ export function NewsSection({ articles, loading, onOpenArticle }: NewsSectionPro
       ) : filtered.length === 0 ? (
         <div className={styles.empty}>No news stories match this filter.</div>
       ) : (
-        <div className={styles.bentoGrid}>
-          {filtered.map((item, idx) => {
+        <>
+          <div className={styles.bentoGrid}>
+            {visibleArticles.map((item, idx) => {
             const isPlayer = item.subjectType === 'player' && item.player;
             const variant = layouts[idx] ?? 'trio';
             const isWide = variant === 'wideLeft' || variant === 'wideRight';
@@ -326,7 +336,34 @@ export function NewsSection({ articles, loading, onOpenArticle }: NewsSectionPro
               </article>
             );
           })}
-        </div>
+          </div>
+
+          {(remainingCount > 0 || visibleArticles.length > INITIAL_VISIBLE_COUNT) && (
+            <div className={styles.loadMoreRow}>
+              {remainingCount > 0 && (
+                <button
+                  type="button"
+                  className={styles.loadMoreBtn}
+                  onClick={() =>
+                    setVisibleCount((prev) => Math.min(filtered.length, prev + LOAD_MORE_STEP))
+                  }
+                >
+                  Load More News ({remainingCount} more)
+                  <ChevronDown size={15} aria-hidden="true" />
+                </button>
+              )}
+              {visibleArticles.length > INITIAL_VISIBLE_COUNT && (
+                <button
+                  type="button"
+                  className={styles.showLessBtn}
+                  onClick={() => setVisibleCount(INITIAL_VISIBLE_COUNT)}
+                >
+                  Show Less
+                </button>
+              )}
+            </div>
+          )}
+        </>
       )}
     </section>
   );
