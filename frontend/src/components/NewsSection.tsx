@@ -11,6 +11,7 @@ interface NewsSectionProps {
 }
 
 type NewsFilter = 'all' | 'team' | 'player' | 'report';
+type BentoVariant = 'wideLeft' | 'wideRight' | 'feature' | 'trio' | 'quad';
 
 function formatRelativeTime(iso: string): string {
   const diffMin = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
@@ -19,6 +20,64 @@ function formatRelativeTime(iso: string): string {
   if (hrs < 24) return `${hrs}h ago`;
   return `${Math.round(hrs / 24)}d ago`;
 }
+
+/**
+ * Assigns zigzag editorial row patterns (2 -> 3 -> 2 reversed -> 4)
+ * while guaranteeing every row totals 12 columns without gaps.
+ */
+function buildBentoLayouts(count: number): BentoVariant[] {
+  const result: BentoVariant[] = new Array(count);
+  const pattern = [2, 3, 2, 4];
+  let idx = 0;
+  let step = 0;
+  let twoRowToggle = false;
+
+  while (idx < count) {
+    const remaining = count - idx;
+    const target = pattern[step % pattern.length];
+
+    if (remaining === 1) {
+      result[idx] = twoRowToggle ? 'wideRight' : 'wideLeft';
+      idx += 1;
+      break;
+    }
+
+    if (remaining === 2 || target === 2) {
+      if (!twoRowToggle) {
+        result[idx] = 'wideLeft';
+        result[idx + 1] = 'feature';
+      } else {
+        result[idx] = 'feature';
+        result[idx + 1] = 'wideRight';
+      }
+      twoRowToggle = !twoRowToggle;
+      idx += 2;
+    } else if (remaining === 3 || target === 3) {
+      result[idx] = 'trio';
+      result[idx + 1] = 'trio';
+      result[idx + 2] = 'trio';
+      idx += 3;
+    } else {
+      result[idx] = 'quad';
+      result[idx + 1] = 'quad';
+      result[idx + 2] = 'quad';
+      result[idx + 3] = 'quad';
+      idx += 4;
+    }
+
+    step += 1;
+  }
+
+  return result;
+}
+
+const VARIANT_CLASS: Record<BentoVariant, string> = {
+  wideLeft: styles.cardWideLeft,
+  wideRight: styles.cardWideRight,
+  feature: styles.cardFeature,
+  trio: styles.cardTrio,
+  quad: styles.cardQuad,
+};
 
 export function NewsSection({ articles, loading, onOpenArticle }: NewsSectionProps) {
   const [filter, setFilter] = useState<NewsFilter>('all');
@@ -29,6 +88,8 @@ export function NewsSection({ articles, loading, onOpenArticle }: NewsSectionPro
     if (filter === 'report') return item.category === 'MATCH REPORT';
     return true;
   });
+
+  const layouts = buildBentoLayouts(filtered.length);
 
   return (
     <section className={styles.section} aria-label="Latest cricket news">
@@ -65,16 +126,49 @@ export function NewsSection({ articles, loading, onOpenArticle }: NewsSectionPro
       ) : filtered.length === 0 ? (
         <div className={styles.empty}>No news stories match this filter.</div>
       ) : (
-        <div className={styles.grid}>
-          {filtered.map((item) => {
+        <div className={styles.bentoGrid}>
+          {filtered.map((item, idx) => {
             const isPlayer = item.subjectType === 'player' && item.player;
+            const variant = layouts[idx] ?? 'trio';
+            const isWide = variant === 'wideLeft' || variant === 'wideRight';
+            const isFeature = variant === 'feature';
+
+            const visualBox = isPlayer && item.player ? (
+              <div className={isWide ? styles.widePlayerFrame : styles.playerFrame}>
+                {item.player.imageUrl ? (
+                  <img
+                    src={item.player.imageUrl}
+                    alt={item.player.name}
+                    className={styles.playerImg}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <Avatar name={item.player.name} size={isWide ? 72 : 46} tone="secondary" />
+                )}
+              </div>
+            ) : (
+              <div className={isWide ? styles.wideFlagFrame : styles.flagFrame}>
+                {item.team.logoUrl ? (
+                  <img
+                    src={item.team.logoUrl}
+                    alt={`${item.team.name} flag`}
+                    className={styles.flagImg}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <Avatar name={item.team.code} size={isWide ? 56 : 32} tone="tertiary" />
+                )}
+              </div>
+            );
 
             return (
               <article
                 key={item.id}
                 role="button"
                 tabIndex={0}
-                className={styles.card}
+                className={`${styles.card} ${VARIANT_CLASS[variant]}`}
                 onClick={() => onOpenArticle(item.id)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -83,89 +177,152 @@ export function NewsSection({ articles, loading, onOpenArticle }: NewsSectionPro
                   }
                 }}
               >
-                <div className={styles.subjectRow}>
-                  {isPlayer && item.player ? (
-                    <div className={styles.playerFrame}>
-                      {item.player.imageUrl ? (
-                        <img
-                          src={item.player.imageUrl}
-                          alt={item.player.name}
-                          className={styles.playerImg}
-                          loading="lazy"
-                          referrerPolicy="no-referrer"
-                        />
-                      ) : (
-                        <Avatar name={item.player.name} size={46} tone="secondary" />
-                      )}
-                    </div>
-                  ) : (
-                    <div className={styles.flagFrame}>
-                      {item.team.logoUrl ? (
-                        <img
-                          src={item.team.logoUrl}
-                          alt={`${item.team.name} flag`}
-                          className={styles.flagImg}
-                          loading="lazy"
-                          referrerPolicy="no-referrer"
-                        />
-                      ) : (
-                        <Avatar name={item.team.code} size={32} tone="tertiary" />
-                      )}
-                    </div>
-                  )}
-
-                  <div className={styles.subjectMeta}>
-                    <div className={styles.catRow}>
-                      <span
-                        className={`${styles.categoryTag} ${
-                          item.category === 'PLAYER SPOTLIGHT'
-                            ? styles.categoryPlayer
-                            : item.category === 'MATCH REPORT'
-                              ? styles.categoryReport
-                              : ''
-                        }`}
-                      >
-                        {item.category}
+                {isWide ? (
+                  <div className={styles.wideLayout}>
+                    <div
+                      className={`${styles.wideMedia} ${
+                        variant === 'wideRight' ? styles.wideMediaRight : ''
+                      }`}
+                    >
+                      {visualBox}
+                      <span className={styles.wideSubjectCaption}>
+                        {isPlayer && item.player ? (
+                          <>
+                            {item.team.logoUrl && (
+                              <img
+                                src={item.team.logoUrl}
+                                alt={item.team.code}
+                                className={styles.miniFlag}
+                                referrerPolicy="no-referrer"
+                              />
+                            )}
+                            <span>
+                              {item.player.name} · {item.team.code}
+                            </span>
+                          </>
+                        ) : (
+                          <span>
+                            {item.team.name} ({item.team.code})
+                          </span>
+                        )}
                       </span>
                     </div>
 
-                    <div className={styles.subjectName}>
-                      {isPlayer && item.player ? (
-                        <>
-                          <span>{item.player.name}</span>
-                          {item.team.logoUrl && (
-                            <img
-                              src={item.team.logoUrl}
-                              alt={item.team.code}
-                              className={styles.miniFlag}
-                              referrerPolicy="no-referrer"
-                            />
-                          )}
-                          <span style={{ color: 'var(--outline)', fontWeight: 500, fontSize: '0.74rem' }}>
-                            {item.team.code}
-                          </span>
-                        </>
-                      ) : (
-                        <span>
-                          {item.team.name} ({item.team.code})
+                    <div className={styles.wideContent}>
+                      <div className={styles.catRow}>
+                        <span
+                          className={`${styles.categoryTag} ${
+                            item.category === 'PLAYER SPOTLIGHT'
+                              ? styles.categoryPlayer
+                              : item.category === 'MATCH REPORT'
+                                ? styles.categoryReport
+                                : ''
+                          }`}
+                        >
+                          {item.category}
                         </span>
+                      </div>
+
+                      <h4 className={`${styles.headline} ${styles.headlineWide}`}>
+                        {item.headline}
+                      </h4>
+                      <p className={`${styles.summary} ${styles.summaryWide}`}>
+                        {item.summary}
+                      </p>
+
+                      {item.highlights.length > 0 && (
+                        <div className={styles.highlightRow}>
+                          {item.highlights.slice(0, 2).map((h, hIdx) => (
+                            <span key={hIdx} className={styles.highlightChip}>
+                              {h}
+                            </span>
+                          ))}
+                        </div>
                       )}
+
+                      <div className={styles.footer}>
+                        <span className={styles.metaTime}>
+                          <Clock size={12} aria-hidden="true" />
+                          {formatRelativeTime(item.publishedAt)} · {item.readTime}
+                        </span>
+                        <span className={styles.readMore}>
+                          Read Story <ArrowRight size={13} aria-hidden="true" />
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
+                ) : (
+                  <>
+                    <div className={styles.subjectRow}>
+                      {visualBox}
+                      <div className={styles.subjectMeta}>
+                        <div className={styles.catRow}>
+                          <span
+                            className={`${styles.categoryTag} ${
+                              item.category === 'PLAYER SPOTLIGHT'
+                                ? styles.categoryPlayer
+                                : item.category === 'MATCH REPORT'
+                                  ? styles.categoryReport
+                                  : ''
+                            }`}
+                          >
+                            {item.category}
+                          </span>
+                        </div>
 
-                <h4 className={styles.headline}>{item.headline}</h4>
-                <p className={styles.summary}>{item.summary}</p>
+                        <div className={styles.subjectName}>
+                          {isPlayer && item.player ? (
+                            <>
+                              <span>{item.player.name}</span>
+                              {item.team.logoUrl && (
+                                <img
+                                  src={item.team.logoUrl}
+                                  alt={item.team.code}
+                                  className={styles.miniFlag}
+                                  referrerPolicy="no-referrer"
+                                />
+                              )}
+                              <span
+                                style={{
+                                  color: 'var(--outline)',
+                                  fontWeight: 500,
+                                  fontSize: '0.72rem',
+                                }}
+                              >
+                                {item.team.code}
+                              </span>
+                            </>
+                          ) : (
+                            <span>
+                              {item.team.name} ({item.team.code})
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
 
-                <div className={styles.footer}>
-                  <span className={styles.metaTime}>
-                    <Clock size={12} aria-hidden="true" />
-                    {formatRelativeTime(item.publishedAt)} · {item.readTime}
-                  </span>
-                  <span className={styles.readMore}>
-                    Read Story <ArrowRight size={13} aria-hidden="true" />
-                  </span>
-                </div>
+                    <h4 className={`${styles.headline} ${isFeature ? styles.headlineFeature : ''}`}>
+                      {item.headline}
+                    </h4>
+                    <p className={styles.summary}>{item.summary}</p>
+
+                    {isFeature && item.highlights[0] && (
+                      <div className={styles.highlightRow}>
+                        <span className={styles.highlightChip}>{item.highlights[0]}</span>
+                      </div>
+                    )}
+
+                    <div className={styles.footer}>
+                      <span className={styles.metaTime}>
+                        <Clock size={12} aria-hidden="true" />
+                        {formatRelativeTime(item.publishedAt)} · {item.readTime}
+                      </span>
+                      <span className={styles.readMore}>
+                        Read Story <ArrowRight size={13} aria-hidden="true" />
+                      </span>
+                    </div>
+                  </>
+                )}
               </article>
             );
           })}
