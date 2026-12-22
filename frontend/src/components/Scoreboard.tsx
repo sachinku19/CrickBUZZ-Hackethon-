@@ -3,12 +3,16 @@ import {
   Bell,
   BellOff,
   RefreshCw,
+  Share2,
+  Volume2,
+  VolumeX,
   WifiOff,
 } from 'lucide-react';
 import type { BallEvent, MatchDetailsResponse } from '../types/match.ts';
 import type { SocketStatus } from '../hooks/useMatchSocket.ts';
 import { AnimatedNumber } from './AnimatedNumber.tsx';
 import { Avatar } from './Avatar.tsx';
+import { LiveReactionsBar } from './LiveReactions.tsx';
 import styles from './Scoreboard.module.css';
 
 export interface ScoreboardCelebration {
@@ -24,9 +28,15 @@ interface ScoreboardProps {
   lastSeq: number;
   isOfflineCached: boolean;
   notificationsEnabled: boolean;
+  voiceEnabled: boolean;
+  voiceSupported: boolean;
   celebration: ScoreboardCelebration | null;
   onToggleNotifications: () => void;
+  onToggleVoice: () => void;
   onSimulateReconnect: () => void;
+  onReact: (emoji: string) => void;
+  onSelectPlayer?: (playerId: number) => void;
+  onOpenShare?: () => void;
 }
 
 function cleanBallCommentary(text: string): string {
@@ -74,9 +84,15 @@ export function Scoreboard({
   lastSeq: _lastSeq,
   isOfflineCached,
   notificationsEnabled,
+  voiceEnabled,
+  voiceSupported,
   celebration,
   onToggleNotifications,
+  onToggleVoice,
   onSimulateReconnect,
+  onReact,
+  onSelectPlayer,
+  onOpenShare,
 }: ScoreboardProps) {
   const { match, scoreboard } = details;
   const activeInn =
@@ -427,7 +443,12 @@ export function Scoreboard({
                 </div>
 
                 <div className={`${styles.batterGrid} ${styles.creaseDataRow}`}>
-                  <div className={styles.creasePlayerCell}>
+                  <button
+                    type="button"
+                    className={styles.creasePlayerBtn}
+                    onClick={() => onSelectPlayer?.(latestBall.striker.id)}
+                    title={`View ${latestBall.striker.name} profile`}
+                  >
                     <Avatar
                       name={latestBall.striker.name}
                       imageUrl={latestBall.striker.imageUrl}
@@ -441,7 +462,7 @@ export function Scoreboard({
                       {latestBall.striker.name}
                       <span className={styles.activeStar} aria-label="On strike">*</span>
                     </span>
-                  </div>
+                  </button>
                   <span className={`${styles.creaseNum} ${styles.creaseNumBold}`}>
                     <AnimatedNumber
                       value={strikerStat?.runs ?? 0}
@@ -476,7 +497,12 @@ export function Scoreboard({
                 </div>
 
                 <div className={`${styles.batterGrid} ${styles.creaseDataRow}`}>
-                  <div className={styles.creasePlayerCell}>
+                  <button
+                    type="button"
+                    className={styles.creasePlayerBtn}
+                    onClick={() => onSelectPlayer?.(latestBall.nonStriker.id)}
+                    title={`View ${latestBall.nonStriker.name} profile`}
+                  >
                     <Avatar
                       name={latestBall.nonStriker.name}
                       imageUrl={latestBall.nonStriker.imageUrl}
@@ -489,7 +515,7 @@ export function Scoreboard({
                     >
                       {latestBall.nonStriker.name}
                     </span>
-                  </div>
+                  </button>
                   <span className={`${styles.creaseNum} ${styles.creaseNumBold}`}>
                     <AnimatedNumber
                       value={nonStrikerStat?.runs ?? 0}
@@ -535,7 +561,12 @@ export function Scoreboard({
                 </div>
 
                 <div className={`${styles.bowlerGrid} ${styles.creaseDataRow}`}>
-                  <div className={styles.creasePlayerCell}>
+                  <button
+                    type="button"
+                    className={styles.creasePlayerBtn}
+                    onClick={() => onSelectPlayer?.(latestBall.bowler.id)}
+                    title={`View ${latestBall.bowler.name} profile`}
+                  >
                     <Avatar
                       name={latestBall.bowler.name}
                       imageUrl={latestBall.bowler.imageUrl}
@@ -549,7 +580,7 @@ export function Scoreboard({
                       {latestBall.bowler.name}
                       <span className={styles.activeStar} aria-label="Currently bowling">*</span>
                     </span>
-                  </div>
+                  </button>
                   <span className={styles.creaseNum}>{bowlerStat?.overs ?? '0.0'}</span>
                   <span className={styles.creaseNum}>
                     <AnimatedNumber
@@ -574,7 +605,12 @@ export function Scoreboard({
 
                 {prevBowler && (
                   <div className={`${styles.bowlerGrid} ${styles.creaseDataRow}`}>
-                    <div className={styles.creasePlayerCell}>
+                    <button
+                      type="button"
+                      className={styles.creasePlayerBtn}
+                      onClick={() => onSelectPlayer?.(prevBowler.id)}
+                      title={`View ${prevBowler.name} profile`}
+                    >
                       <Avatar
                         name={prevBowler.name}
                         imageUrl={prevBowler.imageUrl}
@@ -587,7 +623,7 @@ export function Scoreboard({
                       >
                         {prevBowler.name}
                       </span>
-                    </div>
+                    </button>
                     <span className={styles.creaseNum}>{prevBowlerStat?.overs ?? '0.0'}</span>
                     <span className={styles.creaseNum}>
                       <AnimatedNumber
@@ -649,6 +685,22 @@ export function Scoreboard({
             </div>
 
             <div className={styles.actions}>
+              {voiceSupported && (
+                <button
+                  type="button"
+                  className={`${styles.actionBtn} ${voiceEnabled ? styles.actionBtnActive : ''}`}
+                  onClick={onToggleVoice}
+                  aria-pressed={voiceEnabled}
+                  title="Toggle spoken live ball commentary"
+                >
+                  {voiceEnabled ? (
+                    <Volume2 size={13} aria-hidden="true" />
+                  ) : (
+                    <VolumeX size={13} aria-hidden="true" />
+                  )}
+                  {voiceEnabled ? 'Voice On' : 'Voice'}
+                </button>
+              )}
               <button
                 type="button"
                 className={`${styles.actionBtn} ${notificationsEnabled ? styles.actionBtnActive : ''}`}
@@ -671,7 +723,23 @@ export function Scoreboard({
                 <RefreshCw size={13} aria-hidden="true" />
                 Refresh Feed
               </button>
+              {onOpenShare && (
+                <button
+                  type="button"
+                  className={styles.actionBtn}
+                  onClick={onOpenShare}
+                  title="Generate shareable match scorecard image"
+                >
+                  <Share2 size={13} aria-hidden="true" />
+                  Share Card
+                </button>
+              )}
             </div>
+          </div>
+
+          <div className={styles.reactionsStrip}>
+            <span className={styles.reactionsLabel}>Live Reactions</span>
+            <LiveReactionsBar disabled={wsStatus !== 'open'} onReact={onReact} />
           </div>
         </div>
       </section>

@@ -563,6 +563,25 @@
   min-width: 0;
 }
 
+.creasePlayerBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.creasePlayerBtn:hover .creasePlayerName {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .creasePlayerName {
   font-size: 0.83rem;
   font-weight: 600;
@@ -833,4 +852,23 @@
   font-weight: 700;
   color: var(--primary);
   flex-shrink: 0;
+}
+
+.reactionsStrip {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reactionsLabel {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--outline);
 }

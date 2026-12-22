@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
   Flag,
   ImagePlus,
+  Loader2,
   Play,
   ShieldAlert,
   SlidersHorizontal,
@@ -37,7 +38,19 @@ export function AdminPanel({ matchId, currentStatus, token, onChanged }: AdminPa
   const [flagFile, setFlagFile] = useState<File | null>(null);
   const [uploadingFlag, setUploadingFlag] = useState(false);
   const [uploadingPlayer, setUploadingPlayer] = useState(false);
+  const [savingStatus, setSavingStatus] = useState(false);
+  const [statusSaved, setStatusSaved] = useState(false);
+  const [simulating, setSimulating] = useState(false);
+  const savedTimerRef = useRef<number | null>(null);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current !== null) {
+        window.clearTimeout(savedTimerRef.current);
+      }
+    };
+  }, []);
 
   const loadData = useCallback(async () => {
     try {
@@ -69,6 +82,8 @@ export function AdminPanel({ matchId, currentStatus, token, onChanged }: AdminPa
   }, [loadData]);
 
   async function handleSimulate() {
+    if (simulating) return;
+    setSimulating(true);
     setNotice(null);
     try {
       await simulateBall(matchId, token, 1);
@@ -76,13 +91,25 @@ export function AdminPanel({ matchId, currentStatus, token, onChanged }: AdminPa
       onChanged();
     } catch (err) {
       setNotice({ kind: 'err', text: err instanceof Error ? err.message : 'Simulate failed' });
+    } finally {
+      setSimulating(false);
     }
   }
 
   async function handleStatusSave() {
+    if (savingStatus) return;
+    setSavingStatus(true);
+    setStatusSaved(false);
     setNotice(null);
     try {
       await updateMatchStatus(matchId, status, token);
+      setStatusSaved(true);
+      if (savedTimerRef.current !== null) {
+        window.clearTimeout(savedTimerRef.current);
+      }
+      savedTimerRef.current = window.setTimeout(() => {
+        setStatusSaved(false);
+      }, 2200);
       setNotice({
         kind: 'ok',
         text:
@@ -93,6 +120,8 @@ export function AdminPanel({ matchId, currentStatus, token, onChanged }: AdminPa
       onChanged();
     } catch (err) {
       setNotice({ kind: 'err', text: err instanceof Error ? err.message : 'Update failed' });
+    } finally {
+      setSavingStatus(false);
     }
   }
 
@@ -166,23 +195,54 @@ export function AdminPanel({ matchId, currentStatus, token, onChanged }: AdminPa
           </h3>
         </div>
         <div className={styles.row}>
-          <button type="button" className={styles.primaryBtn} onClick={() => void handleSimulate()}>
-            <Play size={14} aria-hidden="true" />
-            Emit Next Ball
+          <button
+            type="button"
+            className={styles.primaryBtn}
+            onClick={() => void handleSimulate()}
+            disabled={simulating}
+          >
+            {simulating ? (
+              <Loader2 size={14} className={styles.spinIcon} aria-hidden="true" />
+            ) : (
+              <Play size={14} aria-hidden="true" />
+            )}
+            {simulating ? 'Sending…' : 'Emit Next Ball'}
           </button>
           <select
             className={styles.select}
             value={status}
-            onChange={(e) => setStatus(e.target.value as MatchStatus)}
+            onChange={(e) => {
+              setStatus(e.target.value as MatchStatus);
+              setStatusSaved(false);
+            }}
             aria-label="Match status"
+            disabled={savingStatus}
           >
             <option value="upcoming">upcoming</option>
             <option value="live">live</option>
             <option value="innings_break">innings_break</option>
             <option value="completed">completed</option>
           </select>
-          <button type="button" className={styles.secondaryBtn} onClick={() => void handleStatusSave()}>
-            Save Status
+          <button
+            type="button"
+            className={`${styles.secondaryBtn} ${statusSaved ? styles.btnSaved : ''}`}
+            onClick={() => void handleStatusSave()}
+            disabled={savingStatus}
+            aria-busy={savingStatus}
+          >
+            {savingStatus ? (
+              <>
+                <Loader2 size={14} className={styles.spinIcon} aria-hidden="true" />
+                Saving…
+              </>
+            ) : statusSaved ? (
+              <>
+                <CheckCircle2 size={14} aria-hidden="true" />
+                Saved
+              </>
+            ) : (
+              'Save Status'
+            )}
           </button>
         </div>
 

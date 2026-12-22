@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, Globe } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Globe, RefreshCw } from 'lucide-react';
 import type { CricketNewsItem, ExternalFeedResponse, MatchSummary } from '../types/match.ts';
 import { AnimatedNumber } from './AnimatedNumber.tsx';
 import { Avatar } from './Avatar.tsx';
@@ -13,6 +13,8 @@ export type FormatFilter = 'ALL' | 'T20' | 'ODI' | 'TEST';
 interface MatchesPageProps {
   matches: MatchSummary[];
   matchesLoading?: boolean;
+  matchesError?: string | null;
+  onRetryMatches?: () => void;
   externalFeed: ExternalFeedResponse | null;
   newsArticles: CricketNewsItem[];
   newsLoading: boolean;
@@ -45,6 +47,8 @@ function getTeamInningsScore(match: MatchSummary, teamId: number) {
 export function MatchesPage({
   matches,
   matchesLoading = false,
+  matchesError = null,
+  onRetryMatches,
   externalFeed,
   newsArticles,
   newsLoading,
@@ -96,6 +100,21 @@ export function MatchesPage({
       {matchesLoading && matches.length === 0 ? (
         <div className={styles.empty}>
           <CricketLoader label="Loading live matches…" />
+        </div>
+      ) : matchesError && matches.length === 0 ? (
+        <div className={styles.empty} role="alert">
+          <p className={styles.errorText}>{matchesError}</p>
+          {onRetryMatches && (
+            <button
+              type="button"
+              className={styles.retryBtn}
+              onClick={onRetryMatches}
+              disabled={matchesLoading}
+            >
+              <RefreshCw size={13} aria-hidden="true" />
+              {matchesLoading ? 'Retrying…' : 'Retry'}
+            </button>
+          )}
         </div>
       ) : filtered.length === 0 ? (
         <div className={styles.empty}>

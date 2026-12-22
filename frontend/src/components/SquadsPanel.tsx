@@ -6,6 +6,7 @@ import styles from './SquadsPanel.module.css';
 
 interface SquadsPanelProps {
   details: MatchDetailsResponse;
+  onSelectPlayer?: (playerId: number) => void;
 }
 
 type RoleKey = 'batter' | 'wicket_keeper' | 'all_rounder' | 'bowler';
@@ -35,7 +36,7 @@ const ROLE_FILTERS: Array<{ value: RoleFilter; label: string }> = [
   { value: 'bowler', label: 'Bowlers' },
 ];
 
-export function SquadsPanel({ details }: SquadsPanelProps) {
+export function SquadsPanel({ details, onSelectPlayer }: SquadsPanelProps) {
   const { match, scoreboard } = details;
   const [selectedTeamId, setSelectedTeamId] = useState<number>(match.teamA.id);
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
@@ -131,7 +132,13 @@ export function SquadsPanel({ details }: SquadsPanelProps) {
                   const bat = batMap.get(player.id);
                   const bowl = bowlMap.get(player.id);
                   return (
-                    <div key={player.id} className={styles.playerRow}>
+                    <button
+                      key={player.id}
+                      type="button"
+                      className={styles.playerRow}
+                      onClick={() => onSelectPlayer?.(player.id)}
+                      title={`Open ${player.name} profile`}
+                    >
                       <div className={styles.playerIdentity}>
                         <Avatar
                           name={player.name}
@@ -175,7 +182,7 @@ export function SquadsPanel({ details }: SquadsPanelProps) {
                           <span className={styles.statIdle}>In squad</span>
                         )}
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>

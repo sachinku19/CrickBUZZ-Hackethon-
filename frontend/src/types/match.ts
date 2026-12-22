@@ -223,6 +223,7 @@ export type WsFrame =
   | ({ type: 'chat' } & ChatMessageItem)
   | { type: 'over_scored'; matchId: string; innings: number; over: number; actualRuns: number; bucket: PredictionBucket; scoredCount: number }
   | { type: 'innings_summary'; matchId: string; innings: number; summary: string }
+  | { type: 'reaction'; matchId: string; emoji: string; id: string; ts: number }
   | { type: 'connected'; matchId: string; since: number; serverTime: string }
   | { type: 'replay_error'; matchId: string; since: number; message: string };
 

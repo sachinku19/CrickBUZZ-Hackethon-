@@ -152,7 +152,12 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 20px;
+  border: none;
   border-bottom: 1px solid var(--hairline);
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
   min-width: 0;
   transition: background-color 0.14s ease;
 }

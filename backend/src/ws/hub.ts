@@ -17,7 +17,11 @@ export interface TrackedSocket extends WebSocket {
   lastSentSeq: number;
   isReplaying: boolean;
   pendingBuffer: BufferedFrame[];
+  lastReactionAt: number;
 }
+
+const ALLOWED_REACTION_EMOJIS = new Set(['🔥', '👏', '🎉', '😱', '6️⃣', '4️⃣', '💔']);
+const REACTION_COOLDOWN_MS = 250;
 
 export interface WsHubOptions {
   loadMissedBalls?: MissedBallsLoader;
@@ -219,6 +223,7 @@ export function createWebSocketHub(server: http.Server, options: WsHubOptions = 
     ws.lastSentSeq = since;
     ws.isReplaying = shouldReplay;
     ws.pendingBuffer = [];
+    ws.lastReactionAt = 0;
 
     addToRoom(matchId, ws);
 
@@ -239,6 +244,27 @@ export function createWebSocketHub(server: http.Server, options: WsHubOptions = 
 
     ws.on('pong', () => {
       ws.isAlive = true;
+    });
+
+    ws.on('message', (rawData) => {
+      if (matchId === 'all') return;
+      const now = Date.now();
+      if (now - ws.lastReactionAt < REACTION_COOLDOWN_MS) return;
+      try {
+        const parsed = JSON.parse(String(rawData)) as { type?: unknown; emoji?: unknown };
+        if (parsed.type !== 'reaction' || typeof parsed.emoji !== 'string') return;
+        if (!ALLOWED_REACTION_EMOJIS.has(parsed.emoji)) return;
+        ws.lastReactionAt = now;
+        broadcast(matchId, {
+          type: 'reaction',
+          matchId,
+          emoji: parsed.emoji,
+          id: `${now}-${Math.random().toString(36).slice(2, 8)}`,
+          ts: now,
+        });
+      } catch {
+        // Ignore malformed client frames
+      }
     });
 
     ws.on('close', () => {

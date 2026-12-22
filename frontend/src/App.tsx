@@ -38,17 +38,21 @@ import { BallFeed } from './components/BallFeed.tsx';
 import { ChaseGraph } from './components/ChaseGraph.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
 import { CricketLoader } from './components/CricketLoader.tsx';
+import { FloatingReactionsLayer, type FloatingReaction } from './components/LiveReactions.tsx';
 import { MatchesPage, type FormatFilter, type StatusFilter } from './components/MatchesPage.tsx';
 import { NewsArticlePage } from './components/NewsArticlePage.tsx';
 import { OversPanel } from './components/OversPanel.tsx';
+import { PlayerDrawer } from './components/PlayerDrawer.tsx';
 import { PredictionsPanel } from './components/PredictionsPanel.tsx';
 import { Scorecard } from './components/Scorecard.tsx';
 import { Scoreboard, type ScoreboardCelebration } from './components/Scoreboard.tsx';
+import { ShareCardModal } from './components/ShareCardModal.tsx';
 import { SquadsPanel } from './components/SquadsPanel.tsx';
 import { useAppleSmoothScroll } from './hooks/useAppleSmoothScroll.ts';
 import { useAuth } from './hooks/useAuth.ts';
 import { useMatchSocket } from './hooks/useMatchSocket.ts';
 import { useTheme } from './hooks/useTheme.ts';
+import { useVoiceCommentary } from './hooks/useVoiceCommentary.ts';
 import type {
   BallEvent,
   ChatMessageItem,
@@ -92,6 +96,15 @@ function readOfflineCache(matchId: string): MatchDetailsResponse | null {
 export default function App() {
   const { token, user, login, signup, logout } = useAuth();
   const { resolvedTheme, setPreference } = useTheme();
+  const {
+    enabled: voiceEnabled,
+    supported: voiceSupported,
+    toggle: toggleVoice,
+    announceBall,
+  } = useVoiceCommentary();
+  const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([]);
+  const [activePlayerId, setActivePlayerId] = useState<number | null>(null);
+  const [showShareModal, setShowShareModal] = useState(false);
   useAppleSmoothScroll();
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(() => readMatchIdFromUrl());
   const [selectedNewsId, setSelectedNewsId] = useState<string | null>(() => readNewsIdFromUrl());
@@ -102,6 +115,7 @@ export default function App() {
   const [matches, setMatches] = useState<MatchSummary[]>([]);
   const [externalFeed, setExternalFeed] = useState<ExternalFeedResponse | null>(null);
   const [matchesLoading, setMatchesLoading] = useState(false);
+  const [matchesError, setMatchesError] = useState<string | null>(null);
   const [newsArticles, setNewsArticles] = useState<CricketNewsItem[]>([]);
   const [newsLoading, setNewsLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -211,8 +225,11 @@ export default function App() {
     try {
       const res = await fetchMatches();
       setMatches(res.matches);
-    } catch {
-      // Non-fatal
+      setMatchesError(null);
+    } catch (err) {
+      setMatchesError(
+        err instanceof Error ? err.message : 'Unable to reach server. Please try again.'
+      );
     } finally {
       setMatchesLoading(false);
     }
@@ -409,6 +426,8 @@ export default function App() {
           setCelebration({ kind: 'four', ball: incomingBall, key: incomingBall.seq });
         }
 
+        announceBall(incomingBall);
+
         if (
           incomingBall.isWicket &&
           notificationsEnabled &&
@@ -466,16 +485,50 @@ export default function App() {
             : prev
         );
         void refreshMatch(selectedMatchId);
+        return;
+      }
+
+      if (frame.type === 'reaction' && frame.matchId === selectedMatchId) {
+        const nextReaction: FloatingReaction = {
+          id: frame.id,
+          emoji: frame.emoji,
+          leftPercent: 18 + Math.random() * 64,
+          driftPx: Math.round((Math.random() - 0.5) * 48),
+        };
+        setFloatingReactions((prev) => [...prev.slice(-18), nextReaction]);
+        window.setTimeout(() => {
+          setFloatingReactions((prev) => prev.filter((item) => item.id !== nextReaction.id));
+        }, 2200);
       }
     },
-    [notificationsEnabled, refreshMatch, refreshPredictionsAndBoard, selectedMatchId]
+    [announceBall, notificationsEnabled, refreshMatch, refreshPredictionsAndBoard, selectedMatchId]
   );
 
-  const { status: wsStatus, lastSeq, setBaselineSeq, simulateReconnect } = useMatchSocket(
+  const { status: wsStatus, lastSeq, setBaselineSeq, simulateReconnect, sendReaction } = useMatchSocket(
     activeMatchId,
     handleWsFrame,
     0
   );
+
+  const handleRetryMatch = useCallback(async () => {
+    if (!selectedMatchId) return;
+    setLoading(true);
+    setError(null);
+    const data = await refreshMatch(selectedMatchId);
+    if (data) {
+      setBaselineSeq(data.match.lastSeq);
+      simulateReconnect();
+      void refreshChat(selectedMatchId);
+      void refreshPredictionsAndBoard(selectedMatchId);
+    }
+  }, [
+    refreshChat,
+    refreshMatch,
+    refreshPredictionsAndBoard,
+    selectedMatchId,
+    setBaselineSeq,
+    simulateReconnect,
+  ]);
 
   useEffect(() => {
     if (!selectedMatchId) return;
@@ -575,27 +628,27 @@ export default function App() {
               title={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             >
               {resolvedTheme === 'dark' ? (
-                <Sun size={16} aria-hidden="true" />
+                <Sun size={14} aria-hidden="true" />
               ) : (
-                <Moon size={16} aria-hidden="true" />
+                <Moon size={14} aria-hidden="true" />
               )}
             </button>
 
             {user ? (
               <>
                 <span className={styles.userChip} title={user.email}>
-                  <Avatar name={user.name} imageUrl={user.avatarUrl} size={24} tone="secondary" />
+                  <Avatar name={user.name} imageUrl={user.avatarUrl} size={20} tone="secondary" />
                   <span className={styles.userName}>{user.name}</span>
                   <span className={styles.roleTag}>{user.role}</span>
                 </span>
                 <button type="button" className={styles.logoutBtn} onClick={logout}>
-                  <LogOut size={13} aria-hidden="true" />
+                  <LogOut size={12} aria-hidden="true" />
                   Logout
                 </button>
               </>
             ) : (
               <button type="button" className={styles.authBtn} onClick={() => setShowAuthModal(true)}>
-                <LogIn size={14} aria-hidden="true" />
+                <LogIn size={13} aria-hidden="true" />
                 Sign In
               </button>
             )}
@@ -741,6 +794,12 @@ export default function App() {
           <MatchesPage
             matches={matches}
             matchesLoading={matchesLoading}
+            matchesError={matchesError}
+            onRetryMatches={() => {
+              void loadMatchesList();
+              void loadExternalFeed();
+              void loadCricketNews();
+            }}
             externalFeed={externalFeed}
             newsArticles={newsArticles}
             newsLoading={newsLoading}
@@ -761,9 +820,11 @@ export default function App() {
                 <button
                   type="button"
                   className={styles.authBtn}
-                  onClick={() => void refreshMatch(selectedMatchId)}
+                  onClick={() => void handleRetryMatch()}
+                  disabled={loading}
                 >
-                  Retry
+                  <RefreshCw size={14} aria-hidden="true" />
+                  {loading ? 'Retrying…' : 'Retry'}
                 </button>
               </div>
             ) : details ? (
@@ -775,9 +836,15 @@ export default function App() {
                   lastSeq={Math.max(lastSeq, details.match.lastSeq)}
                   isOfflineCached={isOfflineCached}
                   notificationsEnabled={notificationsEnabled}
+                  voiceEnabled={voiceEnabled}
+                  voiceSupported={voiceSupported}
                   celebration={celebration}
                   onToggleNotifications={() => void handleToggleNotifications()}
+                  onToggleVoice={toggleVoice}
                   onSimulateReconnect={simulateReconnect}
+                  onReact={sendReaction}
+                  onSelectPlayer={(id) => setActivePlayerId(id)}
+                  onOpenShare={() => setShowShareModal(true)}
                 />
 
                 <nav
@@ -811,7 +878,12 @@ export default function App() {
                     {activeTab === 'overs' && (
                       <OversPanel details={details} recentBalls={recentBalls} />
                     )}
-                    {activeTab === 'squads' && <SquadsPanel details={details} />}
+                    {activeTab === 'squads' && (
+                      <SquadsPanel
+                        details={details}
+                        onSelectPlayer={(id) => setActivePlayerId(id)}
+                      />
+                    )}
                     {activeTab === 'graph' && (
                       <ChaseGraph details={details} recentBalls={recentBalls} />
                     )}
@@ -980,6 +1052,24 @@ export default function App() {
           onClose={() => setShowAuthModal(false)}
           onLogin={login}
           onSignup={signup}
+        />
+      )}
+
+      <FloatingReactionsLayer reactions={floatingReactions} />
+
+      {activePlayerId !== null && details && (
+        <PlayerDrawer
+          playerId={activePlayerId}
+          details={details}
+          recentBalls={recentBalls}
+          onClose={() => setActivePlayerId(null)}
+        />
+      )}
+
+      {showShareModal && details && (
+        <ShareCardModal
+          details={details}
+          onClose={() => setShowShareModal(false)}
         />
       )}
     </div>

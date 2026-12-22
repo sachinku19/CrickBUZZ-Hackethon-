@@ -32,6 +32,13 @@ export function useMatchSocket(
     }
   }, []);
 
+  const sendReaction = useCallback((emoji: string) => {
+    const ws = socketRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN && matchId !== 'all') {
+      ws.send(JSON.stringify({ type: 'reaction', emoji }));
+    }
+  }, [matchId]);
+
   useEffect(() => {
     lastSeqRef.current = initialSince;
     setLastSeq(initialSince);
@@ -103,5 +110,5 @@ export function useMatchSocket(
     };
   }, [matchId]);
 
-  return { status, lastSeq, setBaselineSeq, simulateReconnect };
+  return { status, lastSeq, setBaselineSeq, simulateReconnect, sendReaction };
 }

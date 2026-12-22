@@ -316,3 +316,226 @@
   color: var(--outline);
   font-size: 0.85rem;
 }
+
+.modeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.modeTabs {
+  display: inline-flex;
+  background: var(--surface-container);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-pill);
+  padding: 3px;
+  gap: 3px;
+}
+
+.modeBtn {
+  padding: 5px 12px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.modeBtn:hover {
+  color: var(--text-primary);
+}
+
+.modeBtnActive {
+  background: var(--surface-card);
+  color: var(--primary);
+  font-weight: 700;
+  box-shadow: var(--shadow-xs);
+}
+
+.barInn1 {
+  fill: var(--primary);
+  opacity: 0.92;
+  transition: opacity 0.14s ease;
+  cursor: pointer;
+}
+
+.barInn2 {
+  fill: #b91c1c;
+  opacity: 0.92;
+  transition: opacity 0.14s ease;
+  cursor: pointer;
+}
+
+:global([data-theme='dark']) .barInn2 {
+  fill: #f87171;
+}
+
+.barDim {
+  opacity: 0.4;
+}
+
+.barWicketDot {
+  fill: var(--error);
+}
+
+.barWicketText {
+  fill: #ffffff;
+  font-size: 6.5px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.partnershipList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.partnershipRow {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+}
+
+.partnershipTop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 0.78rem;
+}
+
+.partnerLeft {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.partnerRight {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  text-align: right;
+}
+
+.partnerName {
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.partnerStat {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--outline);
+  white-space: nowrap;
+}
+
+.partnerCenter {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+  text-align: center;
+}
+
+.partnerSub {
+  font-weight: 500;
+  font-size: 0.72rem;
+  color: var(--outline);
+  margin-left: 3px;
+}
+
+.partnerBarTrack {
+  display: flex;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-container);
+}
+
+.partnerBarLeft {
+  background: var(--primary);
+  transition: width 350ms ease;
+}
+
+.partnerBarRight {
+  background: var(--tertiary);
+  transition: width 350ms ease;
+}
+
+.partnerBarExtras {
+  background: var(--outline-variant);
+}
+
+.partnerWicketLabel {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--outline);
+}
+
+.wpTeamTagGreen {
+  fill: var(--primary);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.wpTeamTagChase {
+  fill: #b91c1c;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+:global([data-theme='dark']) .wpTeamTagChase {
+  fill: #f87171;
+}
+
+.turningBox {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  border: 1px solid var(--outline-variant);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+
+.turningLabel {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.turningText {
+  color: var(--text-primary);
+  font-weight: 600;
+}
