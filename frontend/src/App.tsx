@@ -547,7 +547,6 @@ export default function App() {
             <button
               type="button"
               className={styles.brand}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left' }}
               onClick={() => navigateToMatch(null)}
               aria-label="Go to all matches"
             >
@@ -765,7 +764,6 @@ export default function App() {
                   celebration={celebration}
                   onToggleNotifications={() => void handleToggleNotifications()}
                   onSimulateReconnect={simulateReconnect}
-                  onOpenScorecard={() => setActiveTab('scorecard')}
                 />
 
                 <nav
@@ -899,22 +897,6 @@ export default function App() {
                           {topBowler ? `${topBowler.wickets}/${topBowler.runsConceded}` : '—'}
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        className={styles.sideBtn}
-                        onClick={() => setActiveTab('scorecard')}
-                      >
-                        <ClipboardList size={14} aria-hidden="true" />
-                        View Scorecard
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.sideBtn}
-                        onClick={() => setActiveTab('squads')}
-                      >
-                        <Users size={14} aria-hidden="true" />
-                        View Full Squads
-                      </button>
                     </section>
 
                     <section className={styles.sideCard}>

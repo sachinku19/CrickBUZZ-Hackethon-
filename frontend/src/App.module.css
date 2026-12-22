@@ -57,6 +57,11 @@
   gap: 10px;
   flex-shrink: 0;
   white-space: nowrap;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
   border-radius: 10px;
   transition: var(--theme-transition);
 }

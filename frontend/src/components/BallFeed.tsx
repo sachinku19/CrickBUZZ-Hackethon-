@@ -210,7 +210,7 @@ export function BallFeed({ balls, details }: BallFeedProps) {
                       {ball.bowler.name} to {ball.striker.name},{' '}
                     </strong>
                     {ball.commentary ? (
-                      ball.commentary
+                      ball.commentary.replace(/^\d+\.\d+\s*[—–-]\s*/, '')
                     ) : (
                       <span className={styles.pendingInline}>
                         <Sparkles size={12} aria-hidden="true" /> Generating commentary…

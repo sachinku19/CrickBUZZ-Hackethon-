@@ -2,7 +2,6 @@ import {
   Activity,
   Bell,
   BellOff,
-  ClipboardList,
   RefreshCw,
   Trophy,
   WifiOff,
@@ -29,7 +28,10 @@ interface ScoreboardProps {
   celebration: ScoreboardCelebration | null;
   onToggleNotifications: () => void;
   onSimulateReconnect: () => void;
-  onOpenScorecard?: () => void;
+}
+
+function cleanBallCommentary(text: string): string {
+  return text.replace(/^\d+\.\d+\s*[—–-]\s*/, '');
 }
 
 export function ballBadgeLabel(ball: BallEvent): string {
@@ -76,7 +78,6 @@ export function Scoreboard({
   celebration,
   onToggleNotifications,
   onSimulateReconnect,
-  onOpenScorecard,
 }: ScoreboardProps) {
   const { match, scoreboard } = details;
   const activeInn =
@@ -343,8 +344,9 @@ export function Scoreboard({
                     {eventBannerText}
                   </span>
                   <span className={styles.eventCaption}>
-                    {latestBall.commentary ??
-                      `${latestBall.bowler.name} to ${latestBall.striker.name}`}
+                    {latestBall.commentary
+                      ? cleanBallCommentary(latestBall.commentary)
+                      : `${latestBall.bowler.name} to ${latestBall.striker.name}`}
                   </span>
                 </div>
               ) : null}
@@ -365,20 +367,6 @@ export function Scoreboard({
                   />
                   b)
                 </span>
-              </div>
-              <div className={styles.metricCol}>
-                <span className={styles.statLabel}>Run Rate</span>
-                <span className={styles.statValue}>
-                  <AnimatedNumber
-                    value={scoreboard.runRate}
-                    decimals={2}
-                    resetKey={`${match.id}-${match.currentInnings}`}
-                  />
-                </span>
-              </div>
-              <div className={styles.metricCol}>
-                <span className={styles.statLabel}>Innings</span>
-                <span className={styles.statValue}>{match.currentInnings} of 2</span>
               </div>
             </div>
           </div>
@@ -602,16 +590,6 @@ export function Scoreboard({
                 <RefreshCw size={13} aria-hidden="true" />
                 Refresh Feed
               </button>
-              {onOpenScorecard && (
-                <button
-                  type="button"
-                  className={styles.actionBtn}
-                  onClick={onOpenScorecard}
-                >
-                  <ClipboardList size={13} aria-hidden="true" />
-                  Full Scorecard
-                </button>
-              )}
             </div>
           </div>
         </div>
