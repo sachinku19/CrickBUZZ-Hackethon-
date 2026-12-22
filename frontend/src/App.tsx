@@ -133,6 +133,12 @@ export default function App() {
   const [isOfflineCached, setIsOfflineCached] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [wsTarget, setWsTarget] = useState<{ matchId: string; since: number } | null>(() =>
+    selectedMatchId ? null : { matchId: 'all', since: 0 }
+  );
+  const selectedMatchIdRef = useRef<string | null>(selectedMatchId);
+  selectedMatchIdRef.current = selectedMatchId;
+  const matchRequestSeqRef = useRef(0);
 
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [myPredictions, setMyPredictions] = useState<PredictionItem[]>([]);
@@ -179,6 +185,16 @@ export default function App() {
   }, []);
 
   const navigateToMatch = useCallback((matchId: string | null) => {
+    if (matchId === selectedMatchIdRef.current && !selectedNewsId) {
+      return;
+    }
+    if (refreshTimerRef.current) {
+      clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = null;
+    }
+    matchRequestSeqRef.current += 1;
+    selectedMatchIdRef.current = matchId;
+
     const url = new URL(window.location.href);
     url.searchParams.delete('news');
     if (matchId) {
@@ -190,10 +206,14 @@ export default function App() {
     setSelectedNewsId(null);
     setSelectedMatchId(matchId);
     setActiveTab('commentary');
+    setActivePlayerId(null);
+    setShowShareModal(false);
+    setFloatingReactions([]);
     setCelebration(null);
     setError(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+    setWsTarget(matchId ? null : { matchId: 'all', since: 0 });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [selectedNewsId]);
 
   const navigateToNews = useCallback((articleId: string | null) => {
     const url = new URL(window.location.href);
@@ -269,8 +289,12 @@ export default function App() {
   }, [loadCricketNews, loadExternalFeed, loadMatchesList]);
 
   const refreshMatch = useCallback(async (matchId: string) => {
+    const reqId = ++matchRequestSeqRef.current;
     try {
       const data = await fetchMatchDetails(matchId);
+      if (selectedMatchIdRef.current !== matchId || reqId !== matchRequestSeqRef.current) {
+        return null;
+      }
       setDetails(data);
       setRecentBalls(data.recentBalls);
       setIsOfflineCached(false);
@@ -278,6 +302,9 @@ export default function App() {
       localStorage.setItem(getOfflineCacheKey(matchId), JSON.stringify(data));
       return data;
     } catch (err) {
+      if (selectedMatchIdRef.current !== matchId || reqId !== matchRequestSeqRef.current) {
+        return null;
+      }
       const cached = readOfflineCache(matchId);
       if (cached) {
         setDetails(cached);
@@ -291,13 +318,16 @@ export default function App() {
       }
       return null;
     } finally {
-      setLoading(false);
+      if (selectedMatchIdRef.current === matchId && reqId === matchRequestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
   const refreshPredictionsAndBoard = useCallback(async (matchId: string) => {
     try {
       const lb = await fetchLeaderboard(matchId);
+      if (selectedMatchIdRef.current !== matchId) return;
       setLeaderboard(lb.leaderboard);
     } catch {
       // Non-fatal
@@ -305,11 +335,12 @@ export default function App() {
     if (token) {
       try {
         const mine = await fetchMyPredictions(matchId, token);
+        if (selectedMatchIdRef.current !== matchId) return;
         setMyPredictions(mine.predictions);
       } catch {
         // Non-fatal
       }
-    } else {
+    } else if (selectedMatchIdRef.current === matchId) {
       setMyPredictions([]);
     }
   }, [token]);
@@ -317,6 +348,7 @@ export default function App() {
   const refreshChat = useCallback(async (matchId: string) => {
     try {
       const res = await fetchChat(matchId, 60);
+      if (selectedMatchIdRef.current !== matchId) return;
       setChatMessages(res.messages);
     } catch {
       // Non-fatal
@@ -377,11 +409,16 @@ export default function App() {
         );
       }
 
-      if (!selectedMatchId) return;
+      if (!selectedMatchId || selectedMatchIdRef.current !== selectedMatchId) return;
 
       if (frame.type === 'ball') {
         if (frame.matchId !== selectedMatchId) return;
         const incomingBall: BallEvent = frame;
+        const ballAgeMs = incomingBall.createdAt
+          ? Date.now() - Date.parse(incomingBall.createdAt)
+          : 0;
+        const isLiveDelivery = !Number.isFinite(ballAgeMs) || ballAgeMs < 15_000;
+
         setRecentBalls((prev) => {
           if (prev.some((b) => b.seq === incomingBall.seq)) return prev;
           return [incomingBall, ...prev].slice(0, 30);
@@ -415,28 +452,32 @@ export default function App() {
           clearTimeout(refreshTimerRef.current);
         }
         refreshTimerRef.current = setTimeout(() => {
-          void refreshMatch(selectedMatchId);
+          if (selectedMatchIdRef.current === selectedMatchId) {
+            void refreshMatch(selectedMatchId);
+          }
         }, 120);
 
-        if (incomingBall.isWicket) {
-          setCelebration({ kind: 'wicket', ball: incomingBall, key: incomingBall.seq });
-        } else if (incomingBall.runsOffBat === 6) {
-          setCelebration({ kind: 'six', ball: incomingBall, key: incomingBall.seq });
-        } else if (incomingBall.runsOffBat === 4) {
-          setCelebration({ kind: 'four', ball: incomingBall, key: incomingBall.seq });
-        }
+        if (isLiveDelivery) {
+          if (incomingBall.isWicket) {
+            setCelebration({ kind: 'wicket', ball: incomingBall, key: incomingBall.seq });
+          } else if (incomingBall.runsOffBat === 6) {
+            setCelebration({ kind: 'six', ball: incomingBall, key: incomingBall.seq });
+          } else if (incomingBall.runsOffBat === 4) {
+            setCelebration({ kind: 'four', ball: incomingBall, key: incomingBall.seq });
+          }
 
-        announceBall(incomingBall);
+          announceBall(incomingBall);
 
-        if (
-          incomingBall.isWicket &&
-          notificationsEnabled &&
-          'Notification' in window &&
-          Notification.permission === 'granted'
-        ) {
-          new Notification('WICKET! — Krikbuzz Live', {
-            body: `${incomingBall.bowler.name} dismissed ${incomingBall.striker.name} (${incomingBall.wicketType ?? 'out'})`,
-          });
+          if (
+            incomingBall.isWicket &&
+            notificationsEnabled &&
+            'Notification' in window &&
+            Notification.permission === 'granted'
+          ) {
+            new Notification('WICKET! — Krikbuzz Live', {
+              body: `${incomingBall.bowler.name} dismissed ${incomingBall.striker.name} (${incomingBall.wicketType ?? 'out'})`,
+            });
+          }
         }
         return;
       }
@@ -504,10 +545,14 @@ export default function App() {
     [announceBall, notificationsEnabled, refreshMatch, refreshPredictionsAndBoard, selectedMatchId]
   );
 
+  const wsEnabled = wsTarget !== null && wsTarget.matchId === activeMatchId;
+  const wsInitialSince = wsEnabled ? wsTarget.since : 0;
+
   const { status: wsStatus, lastSeq, setBaselineSeq, simulateReconnect, sendReaction } = useMatchSocket(
     activeMatchId,
     handleWsFrame,
-    0
+    wsInitialSince,
+    wsEnabled
   );
 
   const handleRetryMatch = useCallback(async () => {
@@ -515,8 +560,9 @@ export default function App() {
     setLoading(true);
     setError(null);
     const data = await refreshMatch(selectedMatchId);
-    if (data) {
+    if (data && selectedMatchIdRef.current === selectedMatchId) {
       setBaselineSeq(data.match.lastSeq);
+      setWsTarget({ matchId: selectedMatchId, since: data.match.lastSeq });
       simulateReconnect();
       void refreshChat(selectedMatchId);
       void refreshPredictionsAndBoard(selectedMatchId);
@@ -531,8 +577,23 @@ export default function App() {
   ]);
 
   useEffect(() => {
-    if (!selectedMatchId) return;
+    if (refreshTimerRef.current) {
+      clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = null;
+    }
+
+    if (!selectedMatchId) {
+      setDetails(null);
+      setRecentBalls([]);
+      setLoading(false);
+      setError(null);
+      setWsTarget({ matchId: 'all', since: 0 });
+      return;
+    }
+
+    selectedMatchIdRef.current = selectedMatchId;
     setLoading(true);
+    setWsTarget(null);
     const cached = readOfflineCache(selectedMatchId);
     setDetails(cached);
     setRecentBalls(cached?.recentBalls ?? []);
@@ -541,7 +602,14 @@ export default function App() {
     setMyPredictions([]);
 
     void refreshMatch(selectedMatchId).then((data) => {
-      if (data) setBaselineSeq(data.match.lastSeq);
+      if (selectedMatchIdRef.current !== selectedMatchId) return;
+      if (data) {
+        setBaselineSeq(data.match.lastSeq);
+        setWsTarget({ matchId: selectedMatchId, since: data.match.lastSeq });
+      } else if (cached) {
+        setBaselineSeq(cached.match.lastSeq);
+        setWsTarget({ matchId: selectedMatchId, since: cached.match.lastSeq });
+      }
     });
     void refreshChat(selectedMatchId);
     void refreshPredictionsAndBoard(selectedMatchId);

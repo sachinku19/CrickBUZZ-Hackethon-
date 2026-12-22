@@ -7,7 +7,8 @@ export type SocketStatus = 'connecting' | 'open' | 'reconnecting' | 'error';
 export function useMatchSocket(
   matchId: string,
   onFrame: (frame: WsFrame) => void,
-  initialSince = 0
+  initialSince = 0,
+  enabled = true
 ) {
   const [status, setStatus] = useState<SocketStatus>('connecting');
   const [lastSeq, setLastSeq] = useState<number>(initialSince);
@@ -45,6 +46,9 @@ export function useMatchSocket(
   }, [matchId, initialSince]);
 
   useEffect(() => {
+    if (!enabled) {
+      return;
+    }
     let closed = false;
     let connectTimer: ReturnType<typeof setTimeout> | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -108,7 +112,7 @@ export function useMatchSocket(
       }
       socketRef.current = null;
     };
-  }, [matchId]);
+  }, [enabled, matchId, initialSince]);
 
   return { status, lastSeq, setBaselineSeq, simulateReconnect, sendReaction };
 }
