@@ -572,8 +572,8 @@ export default function App() {
         </div>
       </header>
 
-      {!selectedMatchId && (
-        <div className={styles.subNavWrap}>
+      <div className={styles.subNavWrap}>
+        {!selectedMatchId ? (
           <nav className={styles.navPillBar} role="tablist" aria-label="Match centre navigation">
             <div className={styles.navTabsLeft}>
               <button
@@ -639,8 +639,44 @@ export default function App() {
               </div>
             )}
           </nav>
-        </div>
-      )}
+        ) : (
+          <div className={styles.matchStrip} aria-label="Switch matches">
+            <button type="button" className={styles.backBtn} onClick={() => navigateToMatch(null)}>
+              <ArrowLeft size={14} aria-hidden="true" />
+              Back to Matches
+            </button>
+            {matches.map((m) => {
+              const chipLive = m.status === 'live' || m.status === 'innings_break';
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`${styles.matchChip} ${m.id === selectedMatchId ? styles.matchChipActive : ''}`}
+                  onClick={() => navigateToMatch(m.id)}
+                >
+                  <Avatar name={m.teamA.code} imageUrl={m.teamA.logoUrl} size={18} tone="tertiary" />
+                  <span>{m.teamA.code} vs</span>
+                  <Avatar name={m.teamB.code} imageUrl={m.teamB.logoUrl} size={18} tone="primary" />
+                  <span>{m.teamB.code}</span>
+                  {m.lastSeq > 0 && (
+                    <span className={styles.chipScore}>
+                      {m.scoreboard.runs}/{m.scoreboard.wickets} ({m.scoreboard.overs} ov)
+                    </span>
+                  )}
+                  {chipLive ? (
+                    <span className={styles.chipLiveTag}>
+                      <span className={styles.miniLiveDot} aria-hidden="true" />
+                      LIVE
+                    </span>
+                  ) : (
+                    <span className={styles.chipStatusTag}>{m.status.toUpperCase()}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       <main className={styles.shell}>
         {!selectedMatchId && selectedNewsId ? (
@@ -677,42 +713,6 @@ export default function App() {
           />
         ) : (
           <>
-            <div className={styles.matchStrip} aria-label="Switch matches">
-              <button type="button" className={styles.backBtn} onClick={() => navigateToMatch(null)}>
-                <ArrowLeft size={14} aria-hidden="true" />
-                Back to Matches
-              </button>
-              {matches.map((m) => {
-                const chipLive = m.status === 'live' || m.status === 'innings_break';
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    className={`${styles.matchChip} ${m.id === selectedMatchId ? styles.matchChipActive : ''}`}
-                    onClick={() => navigateToMatch(m.id)}
-                  >
-                    <Avatar name={m.teamA.code} imageUrl={m.teamA.logoUrl} size={18} tone="tertiary" />
-                    <span>{m.teamA.code} vs</span>
-                    <Avatar name={m.teamB.code} imageUrl={m.teamB.logoUrl} size={18} tone="primary" />
-                    <span>{m.teamB.code}</span>
-                    {m.lastSeq > 0 && (
-                      <span className={styles.chipScore}>
-                        {m.scoreboard.runs}/{m.scoreboard.wickets} ({m.scoreboard.overs} ov)
-                      </span>
-                    )}
-                    {chipLive ? (
-                      <span className={styles.chipLiveTag}>
-                        <span className={styles.miniLiveDot} aria-hidden="true" />
-                        LIVE
-                      </span>
-                    ) : (
-                      <span className={styles.chipStatusTag}>{m.status.toUpperCase()}</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
             {loading && !details ? (
               <div className={styles.stateCard}>Loading live match data…</div>
             ) : error && !details ? (

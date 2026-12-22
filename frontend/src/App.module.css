@@ -513,12 +513,19 @@
 }
 
 .matchStrip {
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 8px 20px;
   overflow-x: auto;
-  padding-bottom: 2px;
   scrollbar-width: none;
+}
+
+@media (max-width: 560px) {
+  .matchStrip {
+    padding: 7px 14px;
+  }
 }
 
 .matchStrip::-webkit-scrollbar {
@@ -612,7 +619,7 @@
 
 .matchTabsBar {
   position: sticky;
-  top: 0;
+  top: 52px;
   z-index: 35;
   display: flex;
   align-items: center;
