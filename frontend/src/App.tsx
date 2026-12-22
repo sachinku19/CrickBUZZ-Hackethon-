@@ -468,12 +468,11 @@ export default function App() {
           >
             <img
               src="/krikbuzz-logo.png"
-              alt="Krikbuzz Live logo"
+              alt="KrikBuzz logo"
               className={styles.brandLogo}
             />
             <div>
-              <h1 className={styles.brandTitle}>Krikbuzz Live</h1>
-              <p className={styles.brandSub}>Match Centre · Live</p>
+              <h1 className={styles.brandTitle}>KrikBuzz</h1>
             </div>
           </button>
 
