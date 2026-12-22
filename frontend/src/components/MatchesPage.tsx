@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Globe } from 'lucide-react';
 import type { CricketNewsItem, ExternalFeedResponse, MatchSummary } from '../types/match.ts';
+import { AnimatedNumber } from './AnimatedNumber.tsx';
 import { Avatar } from './Avatar.tsx';
 import { NewsSection } from './NewsSection.tsx';
 import styles from './MatchesPage.module.css';
@@ -172,7 +173,8 @@ export function MatchesPage({
                       <span className={styles.scoreText}>
                         {teamAScore ? (
                           <>
-                            {teamAScore.runs}/{teamAScore.wickets}
+                            <AnimatedNumber value={teamAScore.runs} resetKey={`${m.id}-A`} />/
+                            <AnimatedNumber value={teamAScore.wickets} resetKey={`${m.id}-A`} />
                             <span className={styles.overText}>({teamAScore.overs} ov)</span>
                           </>
                         ) : (
@@ -189,7 +191,8 @@ export function MatchesPage({
                       <span className={styles.scoreText}>
                         {teamBScore ? (
                           <>
-                            {teamBScore.runs}/{teamBScore.wickets}
+                            <AnimatedNumber value={teamBScore.runs} resetKey={`${m.id}-B`} />/
+                            <AnimatedNumber value={teamBScore.wickets} resetKey={`${m.id}-B`} />
                             <span className={styles.overText}>({teamBScore.overs} ov)</span>
                           </>
                         ) : (

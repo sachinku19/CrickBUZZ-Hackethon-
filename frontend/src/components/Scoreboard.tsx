@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { BallEvent, MatchDetailsResponse } from '../types/match.ts';
 import type { SocketStatus } from '../hooks/useMatchSocket.ts';
+import { AnimatedNumber } from './AnimatedNumber.tsx';
 import { Avatar } from './Avatar.tsx';
 import styles from './Scoreboard.module.css';
 
@@ -78,7 +79,7 @@ export function Scoreboard({
   details,
   recentBalls,
   wsStatus,
-  lastSeq,
+  lastSeq: _lastSeq,
   isOfflineCached,
   notificationsEnabled,
   celebration,
@@ -242,25 +243,44 @@ export function Scoreboard({
                   )}
                 </div>
                 <div className={styles.scoreLine}>
-                  <span
-                    key={`${scoreboard.runs}-${scoreboard.wickets}-${lastSeq}`}
-                    className={`${styles.bigScore} ${styles.scorePop}`}
-                    aria-live="polite"
-                  >
-                    {scoreboard.runs}/{scoreboard.wickets}
+                  <span className={styles.bigScore} aria-live="polite">
+                    <AnimatedNumber
+                      value={scoreboard.runs}
+                      resetKey={`${match.id}-${match.currentInnings}`}
+                    />
+                    /
+                    <AnimatedNumber
+                      value={scoreboard.wickets}
+                      resetKey={`${match.id}-${match.currentInnings}`}
+                    />
                   </span>
                   <span className={styles.overs}>
                     ({scoreboard.overs} / {match.oversPerInnings} ov)
                   </span>
                 </div>
                 <div className={styles.subRates}>
-                  <span>CRR: {scoreboard.runRate.toFixed(2)}</span>
+                  <span>
+                    CRR:{' '}
+                    <AnimatedNumber
+                      value={scoreboard.runRate}
+                      decimals={2}
+                      resetKey={`${match.id}-${match.currentInnings}`}
+                    />
+                  </span>
                   {projectedScore !== null && (
-                    <span> · Proj. Score: {projectedScore}</span>
+                    <span>
+                      {' '}
+                      · Proj. Score:{' '}
+                      <AnimatedNumber
+                        value={projectedScore}
+                        resetKey={`${match.id}-${match.currentInnings}`}
+                      />
+                    </span>
                   )}
                   {targetRuns !== null && (
                     <span>
-                      {' '}· Target: {targetRuns}
+                      {' '}
+                      · Target: {targetRuns}
                       {requiredRate ? ` · RRR: ${requiredRate}` : ''}
                     </span>
                   )}
@@ -322,7 +342,7 @@ export function Scoreboard({
                   </div>
                 </div>
               ) : latestBall && eventBannerText ? (
-                <div className={styles.centerEventStack}>
+                <div key={latestBall.seq} className={styles.centerEventStack}>
                   <span className={`${styles.eventPill} ${eventBannerTone}`}>
                     <Activity size={13} aria-hidden="true" />
                     {eventBannerText}
@@ -339,12 +359,27 @@ export function Scoreboard({
               <div className={styles.metricCol}>
                 <span className={styles.statLabel}>Partnership</span>
                 <span className={styles.statValue}>
-                  {partnership.runs} ({partnership.balls}b)
+                  <AnimatedNumber
+                    value={partnership.runs}
+                    resetKey={`${match.id}-${match.currentInnings}`}
+                  />{' '}
+                  (
+                  <AnimatedNumber
+                    value={partnership.balls}
+                    resetKey={`${match.id}-${match.currentInnings}`}
+                  />
+                  b)
                 </span>
               </div>
               <div className={styles.metricCol}>
                 <span className={styles.statLabel}>Run Rate</span>
-                <span className={styles.statValue}>{scoreboard.runRate.toFixed(2)}</span>
+                <span className={styles.statValue}>
+                  <AnimatedNumber
+                    value={scoreboard.runRate}
+                    decimals={2}
+                    resetKey={`${match.id}-${match.currentInnings}`}
+                  />
+                </span>
               </div>
               <div className={styles.metricCol}>
                 <span className={styles.statLabel}>
@@ -387,16 +422,41 @@ export function Scoreboard({
                     />
                     <div>
                       <span className={styles.creaseRole}>Striker</span>
-                      <div className={styles.creaseName}>{latestBall.striker.name}</div>
+                      <div key={latestBall.striker.id} className={`${styles.creaseName} ${styles.smoothGlide}`}>
+                        {latestBall.striker.name}
+                      </div>
                     </div>
                   </div>
                   <div className={styles.creaseRight}>
                     <span className={styles.creaseFig}>
-                      {strikerStat ? `${strikerStat.runs}* (${strikerStat.balls}b)` : '0* (0b)'}
+                      <AnimatedNumber
+                        value={strikerStat?.runs ?? 0}
+                        resetKey={`${match.id}-${latestBall.striker.id}`}
+                      />
+                      * (
+                      <AnimatedNumber
+                        value={strikerStat?.balls ?? 0}
+                        resetKey={`${match.id}-${latestBall.striker.id}`}
+                      />
+                      b)
                     </span>
                     <span className={styles.creaseSub}>
-                      4s: {strikerStat?.fours ?? 0} · 6s: {strikerStat?.sixes ?? 0} · SR:{' '}
-                      {strikerStat ? strikerStat.strikeRate.toFixed(1) : '0.0'}
+                      4s:{' '}
+                      <AnimatedNumber
+                        value={strikerStat?.fours ?? 0}
+                        resetKey={`${match.id}-${latestBall.striker.id}`}
+                      />{' '}
+                      · 6s:{' '}
+                      <AnimatedNumber
+                        value={strikerStat?.sixes ?? 0}
+                        resetKey={`${match.id}-${latestBall.striker.id}`}
+                      />{' '}
+                      · SR:{' '}
+                      <AnimatedNumber
+                        value={strikerStat?.strikeRate ?? 0}
+                        decimals={1}
+                        resetKey={`${match.id}-${latestBall.striker.id}`}
+                      />
                     </span>
                   </div>
                 </div>
@@ -413,16 +473,41 @@ export function Scoreboard({
                     />
                     <div>
                       <span className={styles.creaseRole}>Non-Striker</span>
-                      <div className={styles.creaseName}>{latestBall.nonStriker.name}</div>
+                      <div key={latestBall.nonStriker.id} className={`${styles.creaseName} ${styles.smoothGlide}`}>
+                        {latestBall.nonStriker.name}
+                      </div>
                     </div>
                   </div>
                   <div className={styles.creaseRight}>
                     <span className={styles.creaseFig}>
-                      {nonStrikerStat ? `${nonStrikerStat.runs} (${nonStrikerStat.balls}b)` : '0 (0b)'}
+                      <AnimatedNumber
+                        value={nonStrikerStat?.runs ?? 0}
+                        resetKey={`${match.id}-${latestBall.nonStriker.id}`}
+                      />{' '}
+                      (
+                      <AnimatedNumber
+                        value={nonStrikerStat?.balls ?? 0}
+                        resetKey={`${match.id}-${latestBall.nonStriker.id}`}
+                      />
+                      b)
                     </span>
                     <span className={styles.creaseSub}>
-                      4s: {nonStrikerStat?.fours ?? 0} · 6s: {nonStrikerStat?.sixes ?? 0} · SR:{' '}
-                      {nonStrikerStat ? nonStrikerStat.strikeRate.toFixed(1) : '0.0'}
+                      4s:{' '}
+                      <AnimatedNumber
+                        value={nonStrikerStat?.fours ?? 0}
+                        resetKey={`${match.id}-${latestBall.nonStriker.id}`}
+                      />{' '}
+                      · 6s:{' '}
+                      <AnimatedNumber
+                        value={nonStrikerStat?.sixes ?? 0}
+                        resetKey={`${match.id}-${latestBall.nonStriker.id}`}
+                      />{' '}
+                      · SR:{' '}
+                      <AnimatedNumber
+                        value={nonStrikerStat?.strikeRate ?? 0}
+                        decimals={1}
+                        resetKey={`${match.id}-${latestBall.nonStriker.id}`}
+                      />
                     </span>
                   </div>
                 </div>
@@ -439,17 +524,31 @@ export function Scoreboard({
                     />
                     <div>
                       <span className={styles.creaseRole}>Bowler</span>
-                      <div className={styles.creaseName}>{latestBall.bowler.name}</div>
+                      <div key={latestBall.bowler.id} className={`${styles.creaseName} ${styles.smoothGlide}`}>
+                        {latestBall.bowler.name}
+                      </div>
                     </div>
                   </div>
                   <div className={styles.creaseRight}>
                     <span className={styles.creaseFig}>
-                      {bowlerStat
-                        ? `${bowlerStat.wickets}/${bowlerStat.runsConceded} (${bowlerStat.overs} ov)`
-                        : '0/0 (0.0 ov)'}
+                      <AnimatedNumber
+                        value={bowlerStat?.wickets ?? 0}
+                        resetKey={`${match.id}-${latestBall.bowler.id}`}
+                      />
+                      /
+                      <AnimatedNumber
+                        value={bowlerStat?.runsConceded ?? 0}
+                        resetKey={`${match.id}-${latestBall.bowler.id}`}
+                      />{' '}
+                      ({bowlerStat?.overs ?? '0.0'} ov)
                     </span>
                     <span className={styles.creaseSub}>
-                      Econ: {bowlerStat ? bowlerStat.economy.toFixed(2) : '0.00'}
+                      Econ:{' '}
+                      <AnimatedNumber
+                        value={bowlerStat?.economy ?? 0}
+                        decimals={2}
+                        resetKey={`${match.id}-${latestBall.bowler.id}`}
+                      />
                     </span>
                   </div>
                 </div>

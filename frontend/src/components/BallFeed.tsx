@@ -60,7 +60,10 @@ export function BallFeed({ balls }: BallFeedProps) {
                     <Avatar name={ball.striker.name} imageUrl={ball.striker.imageUrl} size={24} tone="tertiary" />
                     <span>{ball.striker.name}</span>
                   </div>
-                  <p className={`${styles.commentary} ${ball.commentary ? '' : styles.pending}`}>
+                  <p
+                    key={ball.commentary ? 'ready' : 'pending'}
+                    className={`${styles.commentary} ${ball.commentary ? styles.commentaryFade : styles.pending}`}
+                  >
                     {ball.commentary ? (
                       ball.commentary
                     ) : (

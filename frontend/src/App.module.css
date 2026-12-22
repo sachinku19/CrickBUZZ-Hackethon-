@@ -661,11 +661,11 @@
 .winProbBat {
   background: var(--primary);
   height: 100%;
-  transition: width 0.35s ease;
+  transition: width 680ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .winProbBowl {
   background: var(--tertiary);
   height: 100%;
-  transition: width 0.35s ease;
+  transition: width 680ms cubic-bezier(0.22, 1, 0.36, 1);
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Award, Shield } from 'lucide-react';
 import type { BallEvent, MatchDetailsResponse } from '../types/match.ts';
+import { AnimatedNumber } from './AnimatedNumber.tsx';
 import { Avatar } from './Avatar.tsx';
 import styles from './Scorecard.module.css';
 
@@ -95,11 +96,21 @@ export function Scorecard({ details, recentBalls }: ScorecardProps) {
                       </div>
                     </div>
                   </td>
-                  <td className={`${styles.num} ${styles.runsBold}`}>{b.runs}</td>
-                  <td className={styles.num}>{b.balls}</td>
-                  <td className={styles.num}>{b.fours}</td>
-                  <td className={styles.num}>{b.sixes}</td>
-                  <td className={styles.num}>{b.strikeRate.toFixed(1)}</td>
+                  <td className={`${styles.num} ${styles.runsBold}`}>
+                    <AnimatedNumber value={b.runs} resetKey={`${details.match.id}-${selectedInnings}-${b.playerId}`} />
+                  </td>
+                  <td className={styles.num}>
+                    <AnimatedNumber value={b.balls} resetKey={`${details.match.id}-${selectedInnings}-${b.playerId}`} />
+                  </td>
+                  <td className={styles.num}>
+                    <AnimatedNumber value={b.fours} resetKey={`${details.match.id}-${selectedInnings}-${b.playerId}`} />
+                  </td>
+                  <td className={styles.num}>
+                    <AnimatedNumber value={b.sixes} resetKey={`${details.match.id}-${selectedInnings}-${b.playerId}`} />
+                  </td>
+                  <td className={styles.num}>
+                    <AnimatedNumber value={b.strikeRate} decimals={1} resetKey={`${details.match.id}-${selectedInnings}-${b.playerId}`} />
+                  </td>
                 </tr>
                 );
               })}
@@ -149,9 +160,15 @@ export function Scorecard({ details, recentBalls }: ScorecardProps) {
                     </div>
                   </td>
                   <td className={styles.num}>{b.overs}</td>
-                  <td className={styles.num}>{b.runsConceded}</td>
-                  <td className={`${styles.num} ${styles.runsBold}`}>{b.wickets}</td>
-                  <td className={styles.num}>{b.economy.toFixed(2)}</td>
+                  <td className={styles.num}>
+                    <AnimatedNumber value={b.runsConceded} resetKey={`${details.match.id}-${selectedInnings}-${b.playerId}`} />
+                  </td>
+                  <td className={`${styles.num} ${styles.runsBold}`}>
+                    <AnimatedNumber value={b.wickets} resetKey={`${details.match.id}-${selectedInnings}-${b.playerId}`} />
+                  </td>
+                  <td className={styles.num}>
+                    <AnimatedNumber value={b.economy} decimals={2} resetKey={`${details.match.id}-${selectedInnings}-${b.playerId}`} />
+                  </td>
                 </tr>
                 );
               })}

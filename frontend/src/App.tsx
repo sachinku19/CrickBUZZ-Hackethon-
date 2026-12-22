@@ -29,6 +29,7 @@ import {
   fetchMyPredictions,
 } from './api/client.ts';
 import { AdminPanel } from './components/AdminPanel.tsx';
+import { AnimatedNumber } from './components/AnimatedNumber.tsx';
 import { AskMatchPanel } from './components/AskMatchPanel.tsx';
 import { AuthModal } from './components/AuthModal.tsx';
 import { Avatar } from './components/Avatar.tsx';
@@ -851,10 +852,10 @@ export default function App() {
                           <div className={styles.winProbBox}>
                             <div className={styles.winProbLabels}>
                               <span style={{ color: 'var(--primary)', fontWeight: 700 }}>
-                                {batTeam.name} {batProb}%
+                                {batTeam.name} <AnimatedNumber value={batProb} resetKey={details.match.id} />%
                               </span>
                               <span style={{ color: 'var(--tertiary)', fontWeight: 700 }}>
-                                {bowlTeam.name} {bowlProb}%
+                                {bowlTeam.name} <AnimatedNumber value={bowlProb} resetKey={details.match.id} />%
                               </span>
                             </div>
                             <div className={styles.winProbTrack} role="img" aria-label={`${batTeam.name} ${batProb} percent, ${bowlTeam.name} ${bowlProb} percent`}>
