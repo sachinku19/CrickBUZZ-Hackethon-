@@ -61,17 +61,17 @@
 
 .itemFour {
   border-left-color: var(--tertiary);
-  background: linear-gradient(90deg, var(--tertiary-container), var(--surface) 45%);
+  background: var(--surface);
 }
 
 .itemSix {
   border-left-color: var(--secondary);
-  background: linear-gradient(90deg, var(--secondary-container), var(--surface) 45%);
+  background: var(--surface);
 }
 
 .itemWicket {
   border-left-color: var(--error);
-  background: linear-gradient(90deg, var(--error-container), var(--surface) 48%);
+  background: var(--surface);
 }
 
 .left {

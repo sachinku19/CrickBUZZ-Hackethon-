@@ -212,7 +212,7 @@
 
 .cardLive {
   border: 1.5px solid var(--primary);
-  box-shadow: 0 4px 18px rgba(0, 130, 84, 0.12);
+  box-shadow: var(--shadow-card);
 }
 
 .cardTop {
@@ -243,9 +243,8 @@
   letter-spacing: 0.04em;
   padding: 2px 9px;
   border-radius: var(--radius-pill);
-  background: #ef4444;
+  background: #d92d20;
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.28);
 }
 
 .liveDot {
