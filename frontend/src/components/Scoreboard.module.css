@@ -348,7 +348,7 @@
 }
 
 .cubeSix {
-  background: linear-gradient(145deg, #3f42b5, #23257a);
+  background: linear-gradient(145deg, #ec4899, #be185d);
 }
 
 .cubeWicket {
@@ -391,7 +391,7 @@
 }
 
 .ringFour { border-color: rgba(11, 83, 148, 0.45); }
-.ringSix { border-color: rgba(43, 45, 148, 0.5); }
+.ringSix { border-color: rgba(219, 39, 119, 0.5); }
 .ringWicket { border-color: rgba(201, 42, 42, 0.5); }
 
 @keyframes ringExpand {
