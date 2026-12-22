@@ -45,7 +45,7 @@ const cloudinaryEnabled = Boolean(
 export const env = Object.freeze({
   ...parsed.data,
   allowedOrigins: parsed.data.CLIENT_ORIGIN.split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean),
   cloudinaryEnabled,
   isProduction: parsed.data.NODE_ENV === 'production',

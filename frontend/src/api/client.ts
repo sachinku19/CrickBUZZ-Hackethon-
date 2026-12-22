@@ -28,9 +28,12 @@ export class ApiClientError extends Error {
 }
 
 export function getWebSocketUrl(matchId = 'demo', since = 0): string {
-  const configured = (import.meta.env.VITE_WS_BASE_URL ?? '').replace(/\/$/, '');
+  const configuredWs = (import.meta.env.VITE_WS_BASE_URL ?? '').trim().replace(/\/+$/, '');
+  const derivedFromApi = API_BASE
+    ? API_BASE.replace(/^https:\/\//i, 'wss://').replace(/^http:\/\//i, 'ws://')
+    : '';
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const base = configured || `${protocol}//${window.location.host}`;
+  const base = configuredWs || derivedFromApi || `${protocol}//${window.location.host}`;
   const params = new URLSearchParams({ matchId, since: String(since) });
   return `${base}/ws?${params.toString()}`;
 }
