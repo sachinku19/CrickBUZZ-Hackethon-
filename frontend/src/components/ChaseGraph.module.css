@@ -1,0 +1,318 @@
+.card {
+  background: var(--surface-card);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-xs);
+  transition: var(--theme-transition);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.titleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--outline);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.legendSwatch {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.legendSwatchGreen {
+  background: var(--primary);
+}
+
+.legendSwatchChase {
+  background: #b91c1c;
+}
+
+:global([data-theme='dark']) .legendSwatchChase {
+  background: #f87171;
+}
+
+.legendScore {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--outline);
+  font-weight: 500;
+}
+
+.legendWicketBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--outline);
+  background: var(--surface-card);
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.chartWrap {
+  position: relative;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: 10px 8px 6px;
+  overflow: hidden;
+  transition: var(--theme-transition);
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.gridLine {
+  stroke: var(--hairline);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.axisLine {
+  stroke: var(--outline-variant);
+  stroke-width: 1;
+}
+
+.targetLine {
+  stroke: var(--outline);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+  opacity: 0.75;
+}
+
+.axisText {
+  fill: var(--outline);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.targetLabel {
+  fill: var(--outline);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.lineInn1 {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lineInn2 {
+  fill: none;
+  stroke: #b91c1c;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:global([data-theme='dark']) .lineInn2 {
+  stroke: #f87171;
+}
+
+.wicketCircleInn1 {
+  fill: var(--surface-card);
+  stroke: var(--primary);
+  stroke-width: 1.75;
+  cursor: pointer;
+  transition: r 0.14s ease;
+}
+
+.wicketCircleInn2 {
+  fill: var(--surface-card);
+  stroke: #b91c1c;
+  stroke-width: 1.75;
+  cursor: pointer;
+  transition: r 0.14s ease;
+}
+
+:global([data-theme='dark']) .wicketCircleInn2 {
+  stroke: #f87171;
+}
+
+.wicketLetterInn1 {
+  fill: var(--primary);
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 7.5px;
+  font-weight: 800;
+  pointer-events: none;
+  user-select: none;
+}
+
+.wicketLetterInn2 {
+  fill: #b91c1c;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 7.5px;
+  font-weight: 800;
+  pointer-events: none;
+  user-select: none;
+}
+
+:global([data-theme='dark']) .wicketLetterInn2 {
+  fill: #f87171;
+}
+
+.crosshair {
+  stroke: var(--outline);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.inspectStrip {
+  margin-top: 10px;
+  min-height: 36px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.78rem;
+}
+
+.inspectTitle {
+  font-weight: 700;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}
+
+.inspectTeams {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.inspectTeamStat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.inspectDelta {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--outline);
+}
+
+.inspectHint {
+  color: var(--outline);
+  font-size: 0.75rem;
+}
+
+.fowSection {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 720px) {
+  .fowSection {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fowColTitle {
+  margin: 0 0 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--outline);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fowList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fowPill {
+  font-size: 0.73rem;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  color: var(--text-primary);
+}
+
+.fowScore {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.emptyState {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--outline);
+  font-size: 0.85rem;
+}

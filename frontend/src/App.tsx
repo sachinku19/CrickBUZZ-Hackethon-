@@ -15,6 +15,7 @@ import {
   Sparkles,
   Sun,
   Target,
+  TrendingUp,
   Trophy,
   Users,
 } from 'lucide-react';
@@ -33,6 +34,7 @@ import { AskMatchPanel } from './components/AskMatchPanel.tsx';
 import { AuthModal } from './components/AuthModal.tsx';
 import { Avatar } from './components/Avatar.tsx';
 import { BallFeed } from './components/BallFeed.tsx';
+import { ChaseGraph } from './components/ChaseGraph.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
 import { MatchesPage, type FormatFilter, type StatusFilter } from './components/MatchesPage.tsx';
 import { NewsArticlePage } from './components/NewsArticlePage.tsx';
@@ -57,7 +59,7 @@ import type {
 } from './types/match.ts';
 import styles from './App.module.css';
 
-type TabKey = 'commentary' | 'scorecard' | 'squads' | 'predict' | 'chat' | 'ask' | 'admin';
+type TabKey = 'commentary' | 'scorecard' | 'squads' | 'graph' | 'predict' | 'chat' | 'ask' | 'admin';
 
 function readMatchIdFromUrl(): string | null {
   const params = new URLSearchParams(window.location.search);
@@ -510,6 +512,7 @@ export default function App() {
     { key: 'commentary', label: 'Live', icon: <Activity size={14} aria-hidden="true" /> },
     { key: 'scorecard', label: 'Scorecard', icon: <ClipboardList size={14} aria-hidden="true" /> },
     { key: 'squads', label: 'Squads', icon: <Users size={14} aria-hidden="true" /> },
+    { key: 'graph', label: 'Chase Graph', icon: <TrendingUp size={14} aria-hidden="true" /> },
     { key: 'predict', label: 'Predict', icon: <Target size={14} aria-hidden="true" /> },
     { key: 'chat', label: 'Fan Chat', icon: <MessageSquare size={14} aria-hidden="true" /> },
     { key: 'ask', label: 'Ask AI', icon: <Sparkles size={14} aria-hidden="true" /> },
@@ -795,6 +798,9 @@ export default function App() {
                   <Scorecard details={details} recentBalls={recentBalls} />
                 )}
                     {activeTab === 'squads' && <SquadsPanel details={details} />}
+                    {activeTab === 'graph' && (
+                      <ChaseGraph details={details} recentBalls={recentBalls} />
+                    )}
                     {activeTab === 'predict' && (
                       <PredictionsPanel
                         matchId={selectedMatchId}
