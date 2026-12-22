@@ -712,30 +712,37 @@ export default function App() {
             <div className={styles.matchStrip} aria-label="Switch matches">
               <button type="button" className={styles.backBtn} onClick={() => navigateToMatch(null)}>
                 <ArrowLeft size={14} aria-hidden="true" />
-                All Matches
+                Back to Matches
               </button>
-              {matches.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  className={`${styles.matchChip} ${m.id === selectedMatchId ? styles.matchChipActive : ''}`}
-                  onClick={() => navigateToMatch(m.id)}
-                >
-                  {(m.status === 'live' || m.status === 'innings_break') && (
-                    <span className={styles.miniLiveDot} aria-hidden="true" />
-                  )}
-                  <Avatar name={m.teamA.code} imageUrl={m.teamA.logoUrl} size={18} tone="tertiary" />
-                  <span>
-                    {m.teamA.code} vs {m.teamB.code}
-                  </span>
-                  <Avatar name={m.teamB.code} imageUrl={m.teamB.logoUrl} size={18} tone="primary" />
-                  {m.lastSeq > 0 && (
-                    <span>
-                      {m.scoreboard.runs}/{m.scoreboard.wickets}
-                    </span>
-                  )}
-                </button>
-              ))}
+              {matches.map((m) => {
+                const chipLive = m.status === 'live' || m.status === 'innings_break';
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className={`${styles.matchChip} ${m.id === selectedMatchId ? styles.matchChipActive : ''}`}
+                    onClick={() => navigateToMatch(m.id)}
+                  >
+                    <Avatar name={m.teamA.code} imageUrl={m.teamA.logoUrl} size={18} tone="tertiary" />
+                    <span>{m.teamA.code} vs</span>
+                    <Avatar name={m.teamB.code} imageUrl={m.teamB.logoUrl} size={18} tone="primary" />
+                    <span>{m.teamB.code}</span>
+                    {m.lastSeq > 0 && (
+                      <span className={styles.chipScore}>
+                        {m.scoreboard.runs}/{m.scoreboard.wickets} ({m.scoreboard.overs} ov)
+                      </span>
+                    )}
+                    {chipLive ? (
+                      <span className={styles.chipLiveTag}>
+                        <span className={styles.miniLiveDot} aria-hidden="true" />
+                        LIVE
+                      </span>
+                    ) : (
+                      <span className={styles.chipStatusTag}>{m.status.toUpperCase()}</span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
 
             {loading && !details ? (
@@ -763,6 +770,7 @@ export default function App() {
                   celebration={celebration}
                   onToggleNotifications={() => void handleToggleNotifications()}
                   onSimulateReconnect={simulateReconnect}
+                  onOpenScorecard={() => setActiveTab('scorecard')}
                 />
 
                 <div className={styles.grid}>
@@ -811,8 +819,51 @@ export default function App() {
                     <section className={styles.sideCard}>
                       <h3 className={styles.sideTitle}>
                         <Award size={17} color="var(--primary)" aria-hidden="true" />
-                        Key Performers
+                        Key Performers &amp; Live Win Probability
                       </h3>
+                      {(() => {
+                        const sb = details.scoreboard;
+                        const totalOvers = details.match.oversPerInnings;
+                        let batProb = 50;
+                        if (details.match.status === 'completed') {
+                          if (sb.resultText?.toLowerCase().includes(details.match.teamA.name.toLowerCase())) {
+                            batProb = details.scoreboard.battingTeam?.id === details.match.teamA.id ? 100 : 0;
+                          } else if (sb.resultText?.toLowerCase().includes(details.match.teamB.name.toLowerCase())) {
+                            batProb = details.scoreboard.battingTeam?.id === details.match.teamB.id ? 100 : 0;
+                          }
+                        } else if (details.match.currentInnings === 2) {
+                          const target = sb.innings1.runs + 1;
+                          const ballsLeft = Math.max(1, totalOvers * 6 - sb.innings2.legalBalls);
+                          const needed = Math.max(0, target - sb.innings2.runs);
+                          const rrr = (needed * 6) / ballsLeft;
+                          const wicketsLeft = Math.max(0, 10 - sb.innings2.wickets);
+                          const delta = (sb.runRate - rrr) * 6 + (wicketsLeft - 5) * 3.5;
+                          batProb = Math.min(95, Math.max(5, Math.round(52 + delta)));
+                        } else {
+                          const parRate = details.match.format === 'ODI' ? 5.6 : 8.2;
+                          const delta = (sb.runRate - parRate) * 4.5 - sb.wickets * 3.2;
+                          batProb = Math.min(84, Math.max(16, Math.round(50 + delta)));
+                        }
+                        const batTeam = sb.battingTeam ?? details.match.teamA;
+                        const bowlTeam = sb.bowlingTeam ?? details.match.teamB;
+                        const bowlProb = 100 - batProb;
+                        return (
+                          <div className={styles.winProbBox}>
+                            <div className={styles.winProbLabels}>
+                              <span style={{ color: 'var(--primary)', fontWeight: 700 }}>
+                                {batTeam.name} {batProb}%
+                              </span>
+                              <span style={{ color: 'var(--tertiary)', fontWeight: 700 }}>
+                                {bowlTeam.name} {bowlProb}%
+                              </span>
+                            </div>
+                            <div className={styles.winProbTrack} role="img" aria-label={`${batTeam.name} ${batProb} percent, ${bowlTeam.name} ${bowlProb} percent`}>
+                              <div className={styles.winProbBat} style={{ width: `${batProb}%` }} />
+                              <div className={styles.winProbBowl} style={{ width: `${bowlProb}%` }} />
+                            </div>
+                          </div>
+                        );
+                      })()}
                       <div className={styles.sideStat}>
                         <div>
                           <div className={styles.sideLabel}>Top Scorer</div>

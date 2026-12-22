@@ -1,4 +1,13 @@
-import { Bell, BellOff, Radio, RefreshCw, Sparkles, Trophy, WifiOff } from 'lucide-react';
+import {
+  Activity,
+  Bell,
+  BellOff,
+  ClipboardList,
+  RefreshCw,
+  Sparkles,
+  Trophy,
+  WifiOff,
+} from 'lucide-react';
 import type { BallEvent, MatchDetailsResponse } from '../types/match.ts';
 import type { SocketStatus } from '../hooks/useMatchSocket.ts';
 import { Avatar } from './Avatar.tsx';
@@ -20,6 +29,7 @@ interface ScoreboardProps {
   celebration: ScoreboardCelebration | null;
   onToggleNotifications: () => void;
   onSimulateReconnect: () => void;
+  onOpenScorecard?: () => void;
 }
 
 export function ballBadgeLabel(ball: BallEvent): string {
@@ -39,6 +49,30 @@ export function ballBadgeClass(ball: BallEvent): string {
   return styles.pill;
 }
 
+function computeCurrentPartnership(
+  recentBalls: BallEvent[],
+  currentInnings: number
+): { runs: number; balls: number } {
+  let runs = 0;
+  let balls = 0;
+  // recentBalls is ordered newest-first (descending seq)
+  for (const ball of recentBalls) {
+    if (ball.innings !== currentInnings) continue;
+    if (ball.isWicket) break;
+    runs += ball.totalRuns;
+    if (ball.extraType !== 'wide') balls += 1;
+  }
+  return { runs, balls };
+}
+
+function parseSummaryLines(summaryText: string): string[] {
+  return summaryText
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^[-•*\d.)\s]+/, '').trim())
+    .filter(Boolean)
+    .slice(0, 3);
+}
+
 export function Scoreboard({
   details,
   recentBalls,
@@ -49,13 +83,24 @@ export function Scoreboard({
   celebration,
   onToggleNotifications,
   onSimulateReconnect,
+  onOpenScorecard,
 }: ScoreboardProps) {
   const { match, scoreboard } = details;
   const activeSummary =
     match.currentInnings === 2 ? match.innings2Summary : match.innings1Summary;
 
-  const lastEight = recentBalls.slice(0, 8).reverse();
   const latestBall = recentBalls[0];
+  const currentOverNum = latestBall?.over;
+  const currentOverBalls =
+    currentOverNum !== undefined
+      ? recentBalls
+          .filter((b) => b.innings === match.currentInnings && b.over === currentOverNum)
+          .slice()
+          .reverse()
+      : [];
+  const displayBalls =
+    currentOverBalls.length > 0 ? currentOverBalls : recentBalls.slice(0, 8).reverse();
+
   const activeInn =
     match.currentInnings === 2 ? scoreboard.innings2 : scoreboard.innings1;
 
@@ -69,260 +114,423 @@ export function Scoreboard({
     ? activeInn.bowlerStats.find((b) => b.playerId === latestBall.bowler.id)
     : null;
 
-  return (
-    <section className={styles.card} aria-label="Live scoreboard">
-      <div className={styles.accentBar} aria-hidden="true" />
-      <div className={styles.body}>
-        <div className={styles.topRow}>
-          <div className={styles.titleBlock}>
-            <div className={styles.eyebrow}>
-              <Radio size={13} aria-hidden="true" />
-              {match.teamA.code} vs {match.teamB.code} · {match.format}
-            </div>
-            <h2>{match.title}</h2>
-            <div className={styles.meta}>
-              {match.oversPerInnings} overs · Innings {match.currentInnings} · SEQ {lastSeq}
-            </div>
-          </div>
+  const partnership = computeCurrentPartnership(recentBalls, match.currentInnings);
 
-          <div className={styles.badges}>
-            {isOfflineCached && (
-              <span className={styles.offlineBadge} role="status">
-                <WifiOff size={12} aria-hidden="true" />
-                Offline Cache
-              </span>
-            )}
-            {wsStatus === 'open' ? (
-              <span className={styles.liveBadge} role="status" aria-live="polite">
-                <span className={styles.liveDot} aria-hidden="true" />
-                LIVE · WS
-              </span>
-            ) : (
-              <span className={styles.offlineBadge} role="status" aria-live="polite">
-                <RefreshCw size={11} aria-hidden="true" />
-                {wsStatus === 'reconnecting' ? 'Reconnecting' : 'Connecting'}
-              </span>
-            )}
-            <span className={styles.statusBadge}>{match.status.replace('_', ' ')}</span>
-          </div>
+  const isLive = match.status === 'live' || match.status === 'innings_break';
+  const projectedScore =
+    match.currentInnings === 1 && scoreboard.legalBalls > 0
+      ? Math.round(scoreboard.runRate * match.oversPerInnings)
+      : null;
+
+  const targetRuns =
+    match.currentInnings === 2 ? scoreboard.innings1.runs + 1 : null;
+  const ballsRemaining =
+    match.currentInnings === 2
+      ? Math.max(0, match.oversPerInnings * 6 - scoreboard.innings2.legalBalls)
+      : 0;
+  const runsNeeded =
+    targetRuns !== null ? Math.max(0, targetRuns - scoreboard.innings2.runs) : 0;
+  const requiredRate =
+    targetRuns !== null && ballsRemaining > 0
+      ? ((runsNeeded * 6) / ballsRemaining).toFixed(2)
+      : null;
+
+  // Grounded live insights (or AI summary lines when innings completes)
+  const insightLines: string[] = activeSummary
+    ? parseSummaryLines(activeSummary)
+    : [
+        `${scoreboard.battingTeam?.name ?? 'Batting team'} ${
+          scoreboard.legalBalls > 0
+            ? `posted ${scoreboard.runs}/${scoreboard.wickets} in ${scoreboard.overs} overs, scoring at ${scoreboard.runRate.toFixed(2)} runs per over.`
+            : 'is ready to begin the innings.'
+        }`,
+        latestBall
+          ? `Partnership of ${partnership.runs} (${partnership.balls}b) between ${latestBall.striker.name} (${strikerStat?.runs ?? 0}*) and ${latestBall.nonStriker.name} (${nonStrikerStat?.runs ?? 0}).`
+          : `Format: ${match.format} (${match.oversPerInnings} overs per innings).`,
+        latestBall && bowlerStat
+          ? `${latestBall.bowler.name} currently bowling (${bowlerStat.wickets}/${bowlerStat.runsConceded} in ${bowlerStat.overs} ov, Econ ${bowlerStat.economy.toFixed(2)}).`
+          : `Live ball-by-ball updates and AI insights appear here as deliveries arrive.`,
+      ];
+
+  const eventBannerTone = latestBall?.isWicket
+    ? styles.eventPillWicket
+    : latestBall?.runsOffBat === 6
+      ? styles.eventPillSix
+      : latestBall?.runsOffBat === 4
+        ? styles.eventPillFour
+        : styles.eventPillNeutral;
+
+  const eventBannerText = latestBall
+    ? latestBall.isWicket
+      ? `OUT! · Over ${latestBall.over}.${latestBall.ballInOver}`
+      : latestBall.runsOffBat === 6
+        ? `SIX! · Over ${latestBall.over}.${latestBall.ballInOver}`
+        : latestBall.runsOffBat === 4
+          ? `FOUR! · Over ${latestBall.over}.${latestBall.ballInOver}`
+          : `Over ${latestBall.over}.${latestBall.ballInOver} · ${ballBadgeLabel(latestBall)} run${latestBall.totalRuns === 1 ? '' : 's'}`
+    : null;
+
+  return (
+    <div className={styles.stackWrap}>
+      {/* Editorial Match Header above the Scoreboard */}
+      <div className={styles.matchHeader}>
+        <div className={styles.matchEyebrow}>
+          <span>{match.format}</span>
+          <span>·</span>
+          {match.isDemo && (
+            <>
+              <span>Live Demo</span>
+              <span>·</span>
+            </>
+          )}
+          <span>Innings {match.currentInnings} of 2</span>
+          <span>·</span>
+          <span>{match.oversPerInnings} Overs</span>
+          <span>·</span>
+          <span>SEQ #{lastSeq}</span>
         </div>
 
-        <div className={styles.scoreRow}>
-          <div className={styles.teamScore}>
-            <Avatar
-              name={scoreboard.battingTeam?.code ?? 'TM'}
-              imageUrl={scoreboard.battingTeam?.logoUrl}
-              size={52}
-              tone="tertiary"
-            />
-            <div>
-              <div className={styles.teamCode}>
-                <span>{scoreboard.battingTeam?.name ?? 'Batting'}</span>
-                {scoreboard.bowlingTeam && (
-                  <span className={styles.vsPill}>vs {scoreboard.bowlingTeam.code}</span>
-                )}
-              </div>
-              <div className={styles.scoreLine}>
-                <span
-                  key={`${scoreboard.runs}-${scoreboard.wickets}-${lastSeq}`}
-                  className={`${styles.bigScore} ${styles.scorePop}`}
-                  aria-live="polite"
-                >
-                  {scoreboard.runs}/{scoreboard.wickets}
-                </span>
-                <span className={styles.overs}>({scoreboard.overs} ov)</span>
+        <div className={styles.matchTitleRow}>
+          <Avatar name={match.teamA.code} imageUrl={match.teamA.logoUrl} size={32} tone="tertiary" />
+          <h2 className={styles.matchTitle}>{match.title}</h2>
+          <Avatar name={match.teamB.code} imageUrl={match.teamB.logoUrl} size={32} tone="primary" />
+        </div>
+
+        <div className={styles.matchStatusMeta}>
+          {isLive ? (
+            <span className={styles.headerLiveTag}>
+              <span className={styles.headerLiveDot} aria-hidden="true" />
+              LIVE
+            </span>
+          ) : (
+            <span className={styles.statusBadge}>{match.status.replace('_', ' ')}</span>
+          )}
+          <span className={styles.wsText}>
+            {wsStatus === 'open'
+              ? 'Real-time WebSocket connected'
+              : wsStatus === 'reconnecting'
+                ? 'Reconnecting WebSocket…'
+                : 'Connecting…'}
+          </span>
+          {isOfflineCached && (
+            <span className={styles.offlineBadge} role="status">
+              <WifiOff size={12} aria-hidden="true" />
+              Offline Cache
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Main Broadcast Scoreboard Card */}
+      <section className={styles.card} aria-label="Live scoreboard">
+        <div className={styles.accentBar} aria-hidden="true" />
+        <div className={styles.body}>
+          <div className={styles.scoreRow}>
+            <div className={styles.teamScore}>
+              <Avatar
+                name={scoreboard.battingTeam?.code ?? 'TM'}
+                imageUrl={scoreboard.battingTeam?.logoUrl}
+                size={50}
+                tone="tertiary"
+              />
+              <div>
+                <div className={styles.teamCode}>
+                  <span>{scoreboard.battingTeam?.name ?? 'Batting'}</span>
+                  {scoreboard.bowlingTeam && (
+                    <span className={styles.vsPill}>vs {scoreboard.bowlingTeam.code}</span>
+                  )}
+                </div>
+                <div className={styles.scoreLine}>
+                  <span
+                    key={`${scoreboard.runs}-${scoreboard.wickets}-${lastSeq}`}
+                    className={`${styles.bigScore} ${styles.scorePop}`}
+                    aria-live="polite"
+                  >
+                    {scoreboard.runs}/{scoreboard.wickets}
+                  </span>
+                  <span className={styles.overs}>
+                    ({scoreboard.overs} / {match.oversPerInnings} ov)
+                  </span>
+                </div>
+                <div className={styles.subRates}>
+                  <span>CRR: {scoreboard.runRate.toFixed(2)}</span>
+                  {projectedScore !== null && (
+                    <span> · Proj. Score: {projectedScore}</span>
+                  )}
+                  {targetRuns !== null && (
+                    <span>
+                      {' '}· Target: {targetRuns}
+                      {requiredRate ? ` · RRR: ${requiredRate}` : ''}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className={styles.eventStage} aria-live="assertive" aria-atomic="true">
-            {celebration && (
-              <div
-                key={celebration.key}
-                className={`${styles.event3dWrap} ${celebration.kind === 'wicket' ? styles.eventWicketWrap : ''}`}
-              >
-                <span
-                  className={`${styles.ring} ${
-                    celebration.kind === 'wicket'
-                      ? styles.ringWicket
-                      : celebration.kind === 'six'
-                        ? styles.ringSix
-                        : styles.ringFour
-                  }`}
-                  aria-hidden="true"
-                />
-                {Array.from({ length: 6 }).map((_, idx) => (
-                  <span key={idx} className={styles.sparkDot} aria-hidden="true" />
-                ))}
+            <div className={styles.eventStage} aria-live="polite" aria-atomic="true">
+              {celebration ? (
                 <div
-                  className={`${styles.cubeBadge} ${
-                    celebration.kind === 'wicket'
-                      ? styles.cubeWicket
-                      : celebration.kind === 'six'
-                        ? styles.cubeSix
-                        : styles.cubeFour
-                  }`}
+                  key={celebration.key}
+                  className={`${styles.event3dWrap} ${celebration.kind === 'wicket' ? styles.eventWicketWrap : ''}`}
                 >
-                  {celebration.kind === 'wicket' ? 'W' : celebration.kind === 'six' ? '6' : '4'}
-                </div>
-                <div className={styles.eventTextBlock}>
                   <span
-                    className={`${styles.eventWord} ${
+                    className={`${styles.ring} ${
                       celebration.kind === 'wicket'
-                        ? styles.wordWicket
+                        ? styles.ringWicket
                         : celebration.kind === 'six'
-                          ? styles.wordSix
-                          : styles.wordFour
+                          ? styles.ringSix
+                          : styles.ringFour
+                    }`}
+                    aria-hidden="true"
+                  />
+                  {Array.from({ length: 6 }).map((_, idx) => (
+                    <span key={idx} className={styles.sparkDot} aria-hidden="true" />
+                  ))}
+                  <div
+                    className={`${styles.cubeBadge} ${
+                      celebration.kind === 'wicket'
+                        ? styles.cubeWicket
+                        : celebration.kind === 'six'
+                          ? styles.cubeSix
+                          : styles.cubeFour
                     }`}
                   >
-                    {celebration.kind === 'wicket'
-                      ? 'OUT!'
-                      : celebration.kind === 'six'
-                        ? 'SIX!'
-                        : 'FOUR!'}
+                    {celebration.kind === 'wicket' ? 'W' : celebration.kind === 'six' ? '6' : '4'}
+                  </div>
+                  <div className={styles.eventTextBlock}>
+                    <span
+                      className={`${styles.eventWord} ${
+                        celebration.kind === 'wicket'
+                          ? styles.wordWicket
+                          : celebration.kind === 'six'
+                            ? styles.wordSix
+                            : styles.wordFour
+                      }`}
+                    >
+                      {celebration.kind === 'wicket'
+                        ? 'OUT!'
+                        : celebration.kind === 'six'
+                          ? 'SIX!'
+                          : 'FOUR!'}
+                    </span>
+                    <span className={styles.eventSub}>
+                      {celebration.kind === 'wicket'
+                        ? celebration.ball.wicketType?.replace('_', ' ') ?? 'wicket'
+                        : `OV ${celebration.ball.over}.${celebration.ball.ballInOver}`}
+                    </span>
+                  </div>
+                </div>
+              ) : latestBall && eventBannerText ? (
+                <div className={styles.centerEventStack}>
+                  <span className={`${styles.eventPill} ${eventBannerTone}`}>
+                    <Activity size={13} aria-hidden="true" />
+                    {eventBannerText}
                   </span>
-                  <span className={styles.eventSub}>
-                    {celebration.kind === 'wicket'
-                      ? celebration.ball.wicketType?.replace('_', ' ') ?? 'wicket'
-                      : `OV ${celebration.ball.over}.${celebration.ball.ballInOver}`}
+                  <span className={styles.eventCaption}>
+                    {latestBall.commentary ??
+                      `${latestBall.bowler.name} to ${latestBall.striker.name}`}
                   </span>
                 </div>
-              </div>
-            )}
-          </div>
+              ) : null}
+            </div>
 
-          <div className={styles.statsGrid}>
-            <div className={styles.statCard}>
-              <span className={styles.statLabel}>CRR</span>
-              <span className={styles.statValue}>{scoreboard.runRate.toFixed(2)}</span>
-            </div>
-            <div className={styles.statCard}>
-              <span className={styles.statLabel}>Innings</span>
-              <span className={styles.statValue}>{match.currentInnings}/2</span>
-            </div>
-            {match.currentInnings === 2 && (
-              <div className={styles.statCard}>
-                <span className={styles.statLabel}>Inn 1</span>
+            <div className={styles.inlineMetrics}>
+              <div className={styles.metricCol}>
+                <span className={styles.statLabel}>Partnership</span>
                 <span className={styles.statValue}>
-                  {scoreboard.innings1.runs}/{scoreboard.innings1.wickets}
+                  {partnership.runs} ({partnership.balls}b)
                 </span>
               </div>
-            )}
-          </div>
-        </div>
-
-        {scoreboard.resultText && (
-          <div
-            className={`${styles.resultBanner} ${
-              match.status === 'completed' || /won by|tied/i.test(scoreboard.resultText)
-                ? styles.resultBannerWon
-                : ''
-            }`}
-            role="status"
-            aria-live="polite"
-          >
-            <Trophy size={15} aria-hidden="true" />
-            <span>{scoreboard.resultText}</span>
-          </div>
-        )}
-
-        {latestBall && (
-          <div className={styles.creaseRow} aria-label="Players currently on the field">
-            <div className={styles.creaseCard}>
-              <div className={styles.creaseLeft}>
-                <Avatar name={latestBall.striker.name} imageUrl={latestBall.striker.imageUrl} size={30} tone="tertiary" />
-                <div>
-                  <span className={styles.creaseRole}>Striker</span>
-                  <div className={styles.creaseName}>{latestBall.striker.name}</div>
-                </div>
+              <div className={styles.metricCol}>
+                <span className={styles.statLabel}>Run Rate</span>
+                <span className={styles.statValue}>{scoreboard.runRate.toFixed(2)}</span>
               </div>
-              <span className={styles.creaseFig}>
-                {strikerStat ? `${strikerStat.runs}(${strikerStat.balls})` : '0(0)'}
-              </span>
-            </div>
-
-            <div className={styles.creaseCard}>
-              <div className={styles.creaseLeft}>
-                <Avatar name={latestBall.nonStriker.name} imageUrl={latestBall.nonStriker.imageUrl} size={30} tone="tertiary" />
-                <div>
-                  <span className={styles.creaseRole}>Non-Striker</span>
-                  <div className={styles.creaseName}>{latestBall.nonStriker.name}</div>
-                </div>
-              </div>
-              <span className={styles.creaseFig}>
-                {nonStrikerStat ? `${nonStrikerStat.runs}(${nonStrikerStat.balls})` : '0(0)'}
-              </span>
-            </div>
-
-            <div className={styles.creaseCard}>
-              <div className={styles.creaseLeft}>
-                <Avatar name={latestBall.bowler.name} imageUrl={latestBall.bowler.imageUrl} size={30} tone="primary" />
-                <div>
-                  <span className={styles.creaseRole}>Bowling</span>
-                  <div className={styles.creaseName}>{latestBall.bowler.name}</div>
-                </div>
-              </div>
-              <span className={styles.creaseFig}>
-                {bowlerStat ? `${bowlerStat.wickets}/${bowlerStat.runsConceded} (${bowlerStat.overs})` : '0/0 (0.0)'}
-              </span>
-            </div>
-          </div>
-        )}
-
-        <div className={styles.recentStrip}>
-          <div className={styles.balls} aria-label="Recent deliveries">
-            <span className={styles.stripLabel}>This spell</span>
-            {lastEight.length === 0 ? (
-              <span className={styles.meta}>Waiting for first delivery…</span>
-            ) : (
-              lastEight.map((ball) => (
-                <span
-                  key={ball.seq}
-                  className={ballBadgeClass(ball)}
-                  title={`Seq #${ball.seq}: ${ball.bowler.name} to ${ball.striker.name}`}
-                >
-                  {ballBadgeLabel(ball)}
+              <div className={styles.metricCol}>
+                <span className={styles.statLabel}>
+                  {match.currentInnings === 2 ? '1st Inn' : 'Innings'}
                 </span>
-              ))
-            )}
+                <span className={styles.statValue}>
+                  {match.currentInnings === 2
+                    ? `${scoreboard.innings1.runs}/${scoreboard.innings1.wickets}`
+                    : `${match.currentInnings} of 2`}
+                </span>
+              </div>
+            </div>
           </div>
 
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={`${styles.actionBtn} ${notificationsEnabled ? styles.actionBtnActive : ''}`}
-              onClick={onToggleNotifications}
-              aria-pressed={notificationsEnabled}
+          {scoreboard.resultText && (
+            <div
+              className={`${styles.resultBanner} ${
+                match.status === 'completed' || /won by|tied/i.test(scoreboard.resultText)
+                  ? styles.resultBannerWon
+                  : ''
+              }`}
+              role="status"
+              aria-live="polite"
             >
-              {notificationsEnabled ? (
-                <Bell size={14} aria-hidden="true" />
+              <Trophy size={15} aria-hidden="true" />
+              <span>{scoreboard.resultText}</span>
+            </div>
+          )}
+
+          {latestBall && (
+            <div className={styles.creaseRow} aria-label="Players currently on the field">
+              <div className={styles.creaseCard}>
+                <div className={styles.creaseTop}>
+                  <div className={styles.creaseLeft}>
+                    <Avatar
+                      name={latestBall.striker.name}
+                      imageUrl={latestBall.striker.imageUrl}
+                      size={32}
+                      tone="tertiary"
+                    />
+                    <div>
+                      <span className={styles.creaseRole}>Striker</span>
+                      <div className={styles.creaseName}>{latestBall.striker.name}</div>
+                    </div>
+                  </div>
+                  <div className={styles.creaseRight}>
+                    <span className={styles.creaseFig}>
+                      {strikerStat ? `${strikerStat.runs}* (${strikerStat.balls}b)` : '0* (0b)'}
+                    </span>
+                    <span className={styles.creaseSub}>
+                      4s: {strikerStat?.fours ?? 0} · 6s: {strikerStat?.sixes ?? 0} · SR:{' '}
+                      {strikerStat ? strikerStat.strikeRate.toFixed(1) : '0.0'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className={styles.creaseCard}>
+                <div className={styles.creaseTop}>
+                  <div className={styles.creaseLeft}>
+                    <Avatar
+                      name={latestBall.nonStriker.name}
+                      imageUrl={latestBall.nonStriker.imageUrl}
+                      size={32}
+                      tone="tertiary"
+                    />
+                    <div>
+                      <span className={styles.creaseRole}>Non-Striker</span>
+                      <div className={styles.creaseName}>{latestBall.nonStriker.name}</div>
+                    </div>
+                  </div>
+                  <div className={styles.creaseRight}>
+                    <span className={styles.creaseFig}>
+                      {nonStrikerStat ? `${nonStrikerStat.runs} (${nonStrikerStat.balls}b)` : '0 (0b)'}
+                    </span>
+                    <span className={styles.creaseSub}>
+                      4s: {nonStrikerStat?.fours ?? 0} · 6s: {nonStrikerStat?.sixes ?? 0} · SR:{' '}
+                      {nonStrikerStat ? nonStrikerStat.strikeRate.toFixed(1) : '0.0'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className={styles.creaseCard}>
+                <div className={styles.creaseTop}>
+                  <div className={styles.creaseLeft}>
+                    <Avatar
+                      name={latestBall.bowler.name}
+                      imageUrl={latestBall.bowler.imageUrl}
+                      size={32}
+                      tone="primary"
+                    />
+                    <div>
+                      <span className={styles.creaseRole}>Bowler</span>
+                      <div className={styles.creaseName}>{latestBall.bowler.name}</div>
+                    </div>
+                  </div>
+                  <div className={styles.creaseRight}>
+                    <span className={styles.creaseFig}>
+                      {bowlerStat
+                        ? `${bowlerStat.wickets}/${bowlerStat.runsConceded} (${bowlerStat.overs} ov)`
+                        : '0/0 (0.0 ov)'}
+                    </span>
+                    <span className={styles.creaseSub}>
+                      Econ: {bowlerStat ? bowlerStat.economy.toFixed(2) : '0.00'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className={styles.recentStrip}>
+            <div className={styles.balls} aria-label="Recent deliveries">
+              <span className={styles.stripLabel}>
+                {currentOverNum !== undefined ? `This Over (${currentOverNum}):` : 'This Spell:'}
+              </span>
+              {displayBalls.length === 0 ? (
+                <span className={styles.meta}>Waiting for first delivery…</span>
               ) : (
-                <BellOff size={14} aria-hidden="true" />
+                displayBalls.map((ball) => (
+                  <span
+                    key={ball.seq}
+                    className={ballBadgeClass(ball)}
+                    title={`Seq #${ball.seq}: ${ball.bowler.name} to ${ball.striker.name}`}
+                  >
+                    {ballBadgeLabel(ball)}
+                  </span>
+                ))
               )}
-              {notificationsEnabled ? 'Wicket Alerts On' : 'Wicket Alerts'}
-            </button>
-            <button
-              type="button"
-              className={styles.actionBtn}
-              onClick={onSimulateReconnect}
-              disabled={wsStatus !== 'open'}
-            >
-              <RefreshCw size={13} aria-hidden="true" />
-              Test Replay
-            </button>
+            </div>
+
+            <div className={styles.actions}>
+              <button
+                type="button"
+                className={`${styles.actionBtn} ${notificationsEnabled ? styles.actionBtnActive : ''}`}
+                onClick={onToggleNotifications}
+                aria-pressed={notificationsEnabled}
+              >
+                {notificationsEnabled ? (
+                  <Bell size={13} aria-hidden="true" />
+                ) : (
+                  <BellOff size={13} aria-hidden="true" />
+                )}
+                {notificationsEnabled ? 'Wicket Alerts On' : 'Wicket Alerts'}
+              </button>
+              <button
+                type="button"
+                className={styles.actionBtn}
+                onClick={onSimulateReconnect}
+                disabled={wsStatus !== 'open'}
+              >
+                <RefreshCw size={13} aria-hidden="true" />
+                Test Replay
+              </button>
+              {onOpenScorecard && (
+                <button
+                  type="button"
+                  className={styles.actionBtn}
+                  onClick={onOpenScorecard}
+                >
+                  <ClipboardList size={13} aria-hidden="true" />
+                  Full Scorecard
+                </button>
+              )}
+            </div>
           </div>
         </div>
+      </section>
 
-        {activeSummary && (
-          <div className={styles.summaryBox} role="region" aria-label="Innings highlights">
-            <div className={styles.summaryTitle}>
-              <Sparkles size={13} aria-hidden="true" />
-              AI Innings Highlights
+      {/* AI Innings Highlights & Live Insights Strip */}
+      <section className={styles.insightsCard} aria-label="AI Innings Highlights and Live Insights">
+        <div className={styles.insightsHeader}>
+          <Sparkles size={14} color="var(--primary)" aria-hidden="true" />
+          <span>
+            {activeSummary ? 'AI Innings Summary' : 'AI Innings Highlights & Live Insights'}
+          </span>
+        </div>
+        <div className={styles.insightsGrid}>
+          {insightLines.map((line, idx) => (
+            <div key={idx} className={styles.insightItem}>
+              <span className={styles.insightIndex}>{idx + 1}.</span>
+              <span>{line}</span>
             </div>
-            {activeSummary}
-          </div>
-        )}
-      </div>
-    </section>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }
