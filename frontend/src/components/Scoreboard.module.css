@@ -535,20 +535,70 @@
 .balls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .stripLabel {
-  font-size: 0.76rem;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--outline);
+}
+
+.overGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 9px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--outline-variant);
+  transition: var(--theme-transition);
+}
+
+.overGroupCurrent {
+  background: var(--surface-card);
+  border-color: var(--primary);
+}
+
+.overHeader {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-right: 8px;
+  border-right: 1px solid var(--hairline);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
   color: var(--text-secondary);
-  margin-right: 4px;
+}
+
+.overGroupCurrent .overHeader {
+  color: var(--primary);
+}
+
+.overRuns {
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--outline);
+  background: var(--surface-container);
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+}
+
+.overBalls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
 }
 
 .pill {
-  min-width: 28px;
-  height: 26px;
+  min-width: 27px;
+  height: 25px;
   padding: 0 7px;
   border-radius: var(--radius-sm);
   display: inline-flex;
@@ -557,34 +607,43 @@
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 700;
-  background: var(--surface-container);
-  color: var(--text-primary);
-  border: 1px solid var(--outline-variant);
   font-variant-numeric: tabular-nums;
 }
 
+.pillDot {
+  background: var(--surface-container);
+  color: var(--outline);
+  border: 1px solid var(--outline-variant);
+}
+
+.pillRun {
+  background: var(--surface-card);
+  color: var(--text-primary);
+  border: 1px solid var(--outline-variant);
+}
+
 .pillFour {
-  background: var(--tertiary-container);
-  color: var(--on-tertiary-container);
-  border-color: var(--tertiary);
+  background: var(--tertiary);
+  color: #ffffff;
+  border: 1px solid var(--tertiary);
 }
 
 .pillSix {
   background: var(--primary);
   color: #ffffff;
-  border-color: var(--primary);
+  border: 1px solid var(--primary);
 }
 
 .pillWicket {
   background: var(--error);
   color: #ffffff;
-  border-color: var(--error);
+  border: 1px solid var(--error);
 }
 
 .pillExtra {
   background: var(--accent-amber-bg);
   color: var(--accent-amber);
-  border-color: var(--outline-variant);
+  border: 1px solid rgba(180, 120, 15, 0.35);
 }
 
 .actions {

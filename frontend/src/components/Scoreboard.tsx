@@ -46,7 +46,8 @@ export function ballBadgeClass(ball: BallEvent): string {
   if (ball.runsOffBat === 6) return `${styles.pill} ${styles.pillSix}`;
   if (ball.runsOffBat === 4) return `${styles.pill} ${styles.pillFour}`;
   if (ball.extraType !== 'none') return `${styles.pill} ${styles.pillExtra}`;
-  return styles.pill;
+  if (ball.runsOffBat === 0) return `${styles.pill} ${styles.pillDot}`;
+  return `${styles.pill} ${styles.pillRun}`;
 }
 
 function computeCurrentPartnership(
@@ -90,16 +91,25 @@ export function Scoreboard({
     match.currentInnings === 2 ? match.innings2Summary : match.innings1Summary;
 
   const latestBall = recentBalls[0];
-  const currentOverNum = latestBall?.over;
-  const currentOverBalls =
-    currentOverNum !== undefined
-      ? recentBalls
-          .filter((b) => b.innings === match.currentInnings && b.over === currentOverNum)
-          .slice()
-          .reverse()
-      : [];
-  const displayBalls =
-    currentOverBalls.length > 0 ? currentOverBalls : recentBalls.slice(0, 8).reverse();
+  const inningsBalls = recentBalls
+    .filter((b) => b.innings === match.currentInnings)
+    .slice()
+    .sort((a, b) => a.seq - b.seq);
+
+  const overMap = new Map<number, BallEvent[]>();
+  for (const ball of inningsBalls) {
+    const arr = overMap.get(ball.over) ?? [];
+    arr.push(ball);
+    overMap.set(ball.over, arr);
+  }
+  const lastTwoOvers = Array.from(overMap.entries())
+    .sort((a, b) => a[0] - b[0])
+    .slice(-2)
+    .map(([overNumber, balls]) => ({
+      overNumber,
+      balls,
+      runs: balls.reduce((sum, b) => sum + b.totalRuns, 0),
+    }));
 
   const activeInn =
     match.currentInnings === 2 ? scoreboard.innings2 : scoreboard.innings1;
@@ -457,22 +467,36 @@ export function Scoreboard({
           )}
 
           <div className={styles.recentStrip}>
-            <div className={styles.balls} aria-label="Recent deliveries">
-              <span className={styles.stripLabel}>
-                {currentOverNum !== undefined ? `This Over (${currentOverNum}):` : 'This Spell:'}
-              </span>
-              {displayBalls.length === 0 ? (
+            <div className={styles.balls} aria-label="Last two overs">
+              <span className={styles.stripLabel}>Last 2 Overs</span>
+              {lastTwoOvers.length === 0 ? (
                 <span className={styles.meta}>Waiting for first delivery…</span>
               ) : (
-                displayBalls.map((ball) => (
-                  <span
-                    key={ball.seq}
-                    className={ballBadgeClass(ball)}
-                    title={`Seq #${ball.seq}: ${ball.bowler.name} to ${ball.striker.name}`}
-                  >
-                    {ballBadgeLabel(ball)}
-                  </span>
-                ))
+                lastTwoOvers.map((ov, idx) => {
+                  const isCurrent = idx === lastTwoOvers.length - 1;
+                  return (
+                    <div
+                      key={ov.overNumber}
+                      className={`${styles.overGroup} ${isCurrent ? styles.overGroupCurrent : ''}`}
+                    >
+                      <span className={styles.overHeader}>
+                        <span>Ov {ov.overNumber}</span>
+                        <span className={styles.overRuns}>{ov.runs}r</span>
+                      </span>
+                      <div className={styles.overBalls}>
+                        {ov.balls.map((ball) => (
+                          <span
+                            key={ball.seq}
+                            className={ballBadgeClass(ball)}
+                            title={`Ov ${ball.over}.${ball.ballInOver} · ${ball.bowler.name} to ${ball.striker.name}`}
+                          >
+                            {ballBadgeLabel(ball)}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })
               )}
             </div>
 
