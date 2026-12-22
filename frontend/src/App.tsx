@@ -8,7 +8,6 @@ import {
   LogIn,
   LogOut,
   MessageSquare,
-  Monitor,
   Moon,
   Newspaper,
   RefreshCw,
@@ -87,7 +86,7 @@ function readOfflineCache(matchId: string): MatchDetailsResponse | null {
 
 export default function App() {
   const { token, user, login, signup, logout } = useAuth();
-  const { preference, setPreference } = useTheme();
+  const { resolvedTheme, setPreference } = useTheme();
   useAppleSmoothScroll();
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(() => readMatchIdFromUrl());
   const [selectedNewsId, setSelectedNewsId] = useState<string | null>(() => readNewsIdFromUrl());
@@ -537,38 +536,19 @@ export default function App() {
           </div>
 
           <div className={styles.authArea}>
-            <div className={styles.themeSwitch} role="group" aria-label="Color theme">
-              <button
-                type="button"
-                className={`${styles.themeBtn} ${preference === 'light' ? styles.themeBtnActive : ''}`}
-                onClick={() => setPreference('light')}
-                aria-pressed={preference === 'light'}
-                title="Light theme"
-              >
-                <Sun size={13} aria-hidden="true" />
-                <span className={styles.themeLabel}>Light</span>
-              </button>
-              <button
-                type="button"
-                className={`${styles.themeBtn} ${preference === 'dark' ? styles.themeBtnActive : ''}`}
-                onClick={() => setPreference('dark')}
-                aria-pressed={preference === 'dark'}
-                title="Dark theme"
-              >
-                <Moon size={13} aria-hidden="true" />
-                <span className={styles.themeLabel}>Dark</span>
-              </button>
-              <button
-                type="button"
-                className={`${styles.themeBtn} ${preference === 'auto' ? styles.themeBtnActive : ''}`}
-                onClick={() => setPreference('auto')}
-                aria-pressed={preference === 'auto'}
-                title="Auto adjust to system theme"
-              >
-                <Monitor size={13} aria-hidden="true" />
-                <span className={styles.themeLabel}>Auto</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              className={styles.themeIconBtn}
+              onClick={() => setPreference(resolvedTheme === 'dark' ? 'light' : 'dark')}
+              aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {resolvedTheme === 'dark' ? (
+                <Sun size={16} aria-hidden="true" />
+              ) : (
+                <Moon size={16} aria-hidden="true" />
+              )}
+            </button>
 
             {user ? (
               <>
