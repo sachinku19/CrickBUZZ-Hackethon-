@@ -14,7 +14,7 @@ interface AnimatedNumberProps {
 export function AnimatedNumber({
   value,
   decimals = 0,
-  durationMs = 420,
+  durationMs = 220,
   resetKey,
 }: AnimatedNumberProps) {
   const [displayValue, setDisplayValue] = useState<number>(value);

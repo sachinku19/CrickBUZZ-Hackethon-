@@ -257,6 +257,29 @@ export async function listMatches() {
   });
 }
 
+function enrichInningsSummary(summary: InningsSummary, playerMap: Map<number, EnginePlayer>) {
+  return {
+    ...summary,
+    batterStats: summary.batterStats.map((s) => ({
+      ...s,
+      name: playerMap.get(s.playerId)?.name ?? `Player #${s.playerId}`,
+      imageUrl: playerMap.get(s.playerId)?.imageUrl ?? null,
+      dismissalText: s.isOut
+        ? formatDismissalText(
+            s.dismissalType,
+            s.dismissedByBowlerId ? playerMap.get(s.dismissedByBowlerId)?.name ?? null : null,
+            s.dismissalFielderId ? playerMap.get(s.dismissalFielderId)?.name ?? null : null
+          )
+        : null,
+    })),
+    bowlerStats: summary.bowlerStats.map((s) => ({
+      ...s,
+      name: playerMap.get(s.playerId)?.name ?? `Player #${s.playerId}`,
+      imageUrl: playerMap.get(s.playerId)?.imageUrl ?? null,
+    })),
+  };
+}
+
 export async function getMatchDetails(matchId: string) {
   const match = await prisma.match.findUnique({
     where: { id: matchId },
@@ -306,26 +329,7 @@ export async function getMatchDetails(matchId: string) {
     playerMap.set(p.id, p);
   }
 
-  const enrichStats = (summary: InningsSummary) => ({
-    ...summary,
-    batterStats: summary.batterStats.map((s) => ({
-      ...s,
-      name: playerMap.get(s.playerId)?.name ?? `Player #${s.playerId}`,
-      imageUrl: playerMap.get(s.playerId)?.imageUrl ?? null,
-      dismissalText: s.isOut
-        ? formatDismissalText(
-            s.dismissalType,
-            s.dismissedByBowlerId ? playerMap.get(s.dismissedByBowlerId)?.name ?? null : null,
-            s.dismissalFielderId ? playerMap.get(s.dismissalFielderId)?.name ?? null : null
-          )
-        : null,
-    })),
-    bowlerStats: summary.bowlerStats.map((s) => ({
-      ...s,
-      name: playerMap.get(s.playerId)?.name ?? `Player #${s.playerId}`,
-      imageUrl: playerMap.get(s.playerId)?.imageUrl ?? null,
-    })),
-  });
+  const enrichStats = (summary: InningsSummary) => enrichInningsSummary(summary, playerMap);
 
   return {
     match: {
@@ -614,14 +618,24 @@ export async function simulateNextBall(
       updatedBalls
     );
 
+    const playerMap = new Map<number, EnginePlayer>();
     const playerNameById = new Map<number, string>();
     for (const p of [...match.teamA.players, ...match.teamB.players]) {
+      playerMap.set(p.id, p);
       playerNameById.set(p.id, p.name);
     }
 
+    const enrichedScoreboard = {
+      ...scoreboard,
+      innings1: enrichInningsSummary(scoreboard.innings1, playerMap),
+      innings2: enrichInningsSummary(scoreboard.innings2, playerMap),
+      inn1TeamId: updatedMatch.innings1BattingTeamId ?? match.teamA.id,
+      inn2TeamId: updatedMatch.innings2BattingTeamId ?? match.teamB.id,
+    };
+
     return {
       ball: formatted,
-      scoreboard,
+      scoreboard: enrichedScoreboard,
       looped: context.resetMatchLoop,
       scoredOver,
       playerNames: Object.fromEntries(playerNameById),
@@ -629,6 +643,8 @@ export async function simulateNextBall(
   });
 
   // Broadcast strictly AFTER MySQL transaction commits.
+  // Include full atomic innings1/innings2 stats so clients update EVERY number
+  // (score, overs, CRR, batters, bowlers, card, scorecard) in the exact same frame.
   if (options.wsHub) {
     options.wsHub.broadcast(matchId, {
       type: 'ball',
@@ -636,12 +652,20 @@ export async function simulateNextBall(
       scoreboard: {
         runs: result.scoreboard.runs,
         wickets: result.scoreboard.wickets,
+        legalBalls: result.scoreboard.legalBalls,
         overs: result.scoreboard.overs,
         runRate: result.scoreboard.runRate,
         currentInnings: result.scoreboard.currentInnings,
         status: result.scoreboard.status,
+        lastSeq: result.scoreboard.lastSeq,
         target: result.scoreboard.target,
         resultText: result.scoreboard.resultText,
+        battingTeam: result.scoreboard.battingTeam,
+        bowlingTeam: result.scoreboard.bowlingTeam,
+        inn1TeamId: result.scoreboard.inn1TeamId,
+        inn2TeamId: result.scoreboard.inn2TeamId,
+        innings1: result.scoreboard.innings1,
+        innings2: result.scoreboard.innings2,
       },
     });
 

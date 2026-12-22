@@ -167,12 +167,20 @@ export interface BallEvent {
   scoreboard?: {
     runs: number;
     wickets: number;
+    legalBalls?: number;
     overs: string;
     runRate: number;
     currentInnings: number;
     status: MatchStatus;
+    lastSeq?: number;
     target?: number | null;
     resultText?: string | null;
+    battingTeam?: TeamInfo | null;
+    bowlingTeam?: TeamInfo | null;
+    inn1TeamId?: number;
+    inn2TeamId?: number;
+    innings1?: InningsDetail;
+    innings2?: InningsDetail;
   };
 }
 
