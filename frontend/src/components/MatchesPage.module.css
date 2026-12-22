@@ -115,24 +115,97 @@
   box-shadow: var(--shadow-xs);
 }
 
+.carouselWrap {
+  position: relative;
+}
+
+.carouselTrack {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scroll-snap-type: x proximity;
+  padding: 4px 2px 6px;
+  scrollbar-width: none;
+}
+
+.carouselTrack::-webkit-scrollbar {
+  display: none;
+}
+
+.navArrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-card);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.navArrow:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.navArrowLeft {
+  left: -14px;
+}
+
+.navArrowRight {
+  right: -14px;
+}
+
+@media (max-width: 640px) {
+  .navArrowLeft {
+    left: 2px;
+  }
+  .navArrowRight {
+    right: 2px;
+  }
+}
+
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 14px;
 }
 
 .card {
   background: var(--surface-card);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-lg);
-  padding: 20px;
+  padding: 15px 16px;
   box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   cursor: pointer;
   text-align: left;
   transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.26s ease;
+}
+
+.carouselCard {
+  flex: 0 0 322px;
+  scroll-snap-align: start;
+}
+
+@media (max-width: 600px) {
+  .carouselCard {
+    flex: 0 0 284px;
+  }
 }
 
 .card:hover {
@@ -211,37 +284,40 @@
 .cardTitle {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.32rem;
+  font-size: 1.16rem;
   font-weight: 700;
   line-height: 1.1;
   color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .teamsBlock {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
 }
 
 .teamRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .teamLeft {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   font-weight: 700;
-  font-size: 0.94rem;
+  font-size: 0.88rem;
   color: var(--text-primary);
 }
 
 .scoreText {
   font-family: var(--font-display);
-  font-size: 1.45rem;
+  font-size: 1.28rem;
   font-weight: 800;
   color: var(--inverse-surface);
   font-variant-numeric: tabular-nums;
@@ -258,20 +334,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  padding: 9px 12px;
+  padding: 7px 10px;
   border-radius: var(--radius-sm);
   background: var(--surface);
   border: 1px solid var(--outline-variant);
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 600;
   color: var(--text-primary);
 }
 
 .liveRate {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.69rem;
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -280,34 +356,34 @@
   display: inline-flex;
   align-items: center;
   width: fit-content;
-  padding: 5px 11px;
+  padding: 4px 10px;
   border-radius: var(--radius-sm);
   background: var(--secondary-container);
   color: var(--on-secondary-container);
   border: 1px solid rgba(0, 130, 84, 0.22);
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 700;
 }
 
 .cardActions {
   margin-top: auto;
-  padding-top: 4px;
+  padding-top: 2px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .secondaryAction {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
+  gap: 5px;
+  padding: 6px 10px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--outline-variant);
   background: var(--surface-card);
   color: var(--text-primary);
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 600;
   cursor: pointer;
   transition: var(--theme-transition);
@@ -322,13 +398,13 @@
 .primaryAction {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 7px 14px;
+  gap: 4px;
+  padding: 6px 12px;
   border-radius: var(--radius-sm);
   border: none;
   background: var(--primary);
   color: #ffffff;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.16s ease;

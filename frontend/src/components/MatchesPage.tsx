@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ArrowRight, Globe, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowRight, ChevronLeft, ChevronRight, Globe, RefreshCw } from 'lucide-react';
 import type { ExternalFeedResponse, MatchSummary } from '../types/match.ts';
 import { Avatar } from './Avatar.tsx';
 import styles from './MatchesPage.module.css';
@@ -44,6 +44,9 @@ export function MatchesPage({
 }: MatchesPageProps) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [formatFilter, setFormatFilter] = useState<FormatFilter>('ALL');
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
 
   const filtered = matches.filter((m) => {
     const okStatus =
@@ -54,6 +57,29 @@ export function MatchesPage({
     const okFormat = formatFilter === 'ALL' || m.format === formatFilter;
     return okStatus && okFormat;
   });
+
+  const updateScrollArrows = useCallback(() => {
+    const el = trackRef.current;
+    if (!el) {
+      setCanScrollLeft(false);
+      setCanScrollRight(false);
+      return;
+    }
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateScrollArrows();
+    window.addEventListener('resize', updateScrollArrows);
+    return () => window.removeEventListener('resize', updateScrollArrows);
+  }, [filtered.length, updateScrollArrows]);
+
+  function scrollCarousel(direction: -1 | 1) {
+    const el = trackRef.current;
+    if (!el) return;
+    el.scrollBy({ left: direction * 336, behavior: 'smooth' });
+  }
 
   return (
     <div className={styles.wrapper}>
@@ -108,159 +134,189 @@ export function MatchesPage({
           No matches match your current filters. Try selecting &ldquo;All&rdquo;.
         </div>
       ) : (
-        <section className={styles.grid} aria-label="Available matches">
-          {filtered.map((m) => {
-            const isLive = m.status === 'live' || m.status === 'innings_break';
-            const teamAScore = getTeamInningsScore(m, m.teamA.id);
-            const teamBScore = getTeamInningsScore(m, m.teamB.id);
-            const hasScore = m.lastSeq > 0;
-            const target =
-              m.currentInnings === 2 && m.scoreboard.innings1
-                ? m.scoreboard.innings1.runs + 1
-                : null;
-            const ballsLeft =
-              target && m.scoreboard.innings2
-                ? Math.max(0, m.oversPerInnings * 6 - m.scoreboard.innings2.legalBalls)
-                : 0;
-            const runsNeeded =
-              target && m.scoreboard.innings2
-                ? Math.max(0, target - m.scoreboard.innings2.runs)
-                : 0;
-            const requiredRate =
-              ballsLeft > 0 ? ((runsNeeded * 6) / ballsLeft).toFixed(1) : null;
+        <section className={styles.carouselWrap} aria-label="Available matches">
+          {canScrollLeft && (
+            <button
+              type="button"
+              className={`${styles.navArrow} ${styles.navArrowLeft}`}
+              onClick={() => scrollCarousel(-1)}
+              aria-label="Scroll matches left"
+            >
+              <ChevronLeft size={18} aria-hidden="true" />
+            </button>
+          )}
 
-            return (
-              <article
-                key={m.id}
-                role="button"
-                tabIndex={0}
-                className={`${styles.card} ${isLive ? styles.cardLive : ''}`}
-                onClick={() => onSelectMatch(m.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onSelectMatch(m.id);
-                  }
-                }}
-              >
-                <div className={styles.cardTop}>
-                  <span className={styles.formatBadge}>
-                    {m.format} · {m.oversPerInnings} ov{m.isDemo ? ' · LIVE DEMO' : ''}
-                  </span>
-                  {isLive ? (
-                    <span className={styles.livePill}>
-                      <span className={styles.liveDot} aria-hidden="true" />
-                      LIVE
-                    </span>
-                  ) : (
-                    <span className={styles.statusPill}>{m.status}</span>
-                  )}
-                </div>
+          <div
+            ref={trackRef}
+            className={styles.carouselTrack}
+            onScroll={updateScrollArrows}
+          >
+            {filtered.map((m) => {
+              const isLive = m.status === 'live' || m.status === 'innings_break';
+              const teamAScore = getTeamInningsScore(m, m.teamA.id);
+              const teamBScore = getTeamInningsScore(m, m.teamB.id);
+              const hasScore = m.lastSeq > 0;
+              const target =
+                m.currentInnings === 2 && m.scoreboard.innings1
+                  ? m.scoreboard.innings1.runs + 1
+                  : null;
+              const ballsLeft =
+                target && m.scoreboard.innings2
+                  ? Math.max(0, m.oversPerInnings * 6 - m.scoreboard.innings2.legalBalls)
+                  : 0;
+              const runsNeeded =
+                target && m.scoreboard.innings2
+                  ? Math.max(0, target - m.scoreboard.innings2.runs)
+                  : 0;
+              const requiredRate =
+                ballsLeft > 0 ? ((runsNeeded * 6) / ballsLeft).toFixed(1) : null;
 
-                <h3 className={styles.cardTitle}>{m.title}</h3>
-
-                <div className={styles.teamsBlock}>
-                  <div className={styles.teamRow}>
-                    <span className={styles.teamLeft}>
-                      <Avatar name={m.teamA.code} imageUrl={m.teamA.logoUrl} size={28} tone="tertiary" />
-                      <span>{m.teamA.name}</span>
+              return (
+                <article
+                  key={m.id}
+                  role="button"
+                  tabIndex={0}
+                  className={`${styles.card} ${styles.carouselCard} ${isLive ? styles.cardLive : ''}`}
+                  onClick={() => onSelectMatch(m.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectMatch(m.id);
+                    }
+                  }}
+                >
+                  <div className={styles.cardTop}>
+                    <span className={styles.formatBadge}>
+                      {m.format} · {m.oversPerInnings} ov{m.isDemo ? ' · LIVE DEMO' : ''}
                     </span>
-                    <span className={styles.scoreText}>
-                      {teamAScore ? (
-                        <>
-                          {teamAScore.runs}/{teamAScore.wickets}
-                          <span className={styles.overText}>({teamAScore.overs} ov)</span>
-                        </>
-                      ) : (
-                        <span className={styles.overText}>—</span>
-                      )}
-                    </span>
-                  </div>
-
-                  <div className={styles.teamRow}>
-                    <span className={styles.teamLeft}>
-                      <Avatar name={m.teamB.code} imageUrl={m.teamB.logoUrl} size={28} tone="primary" />
-                      <span>{m.teamB.name}</span>
-                    </span>
-                    <span className={styles.scoreText}>
-                      {teamBScore ? (
-                        <>
-                          {teamBScore.runs}/{teamBScore.wickets}
-                          <span className={styles.overText}>({teamBScore.overs} ov)</span>
-                        </>
-                      ) : (
-                        <span className={styles.overText}>—</span>
-                      )}
-                    </span>
-                  </div>
-                </div>
-
-                {isLive ? (
-                  <>
-                    <div className={styles.liveInfoBar}>
-                      <span>
-                        {m.scoreboard.resultText
-                          ? m.scoreboard.resultText
-                          : hasScore
-                            ? `Innings ${m.currentInnings} · Seq #${m.lastSeq}`
-                            : 'Waiting for first ball'}
+                    {isLive ? (
+                      <span className={styles.livePill}>
+                        <span className={styles.liveDot} aria-hidden="true" />
+                        LIVE
                       </span>
-                      {hasScore && (
-                        <span className={styles.liveRate}>
-                          CRR: {m.scoreboard.runRate.toFixed(1)}
-                          {requiredRate ? ` / RR: ${requiredRate}` : ''}
-                        </span>
-                      )}
-                    </div>
-                    <div className={styles.cardActions}>
-                      <button
-                        type="button"
-                        className={styles.secondaryAction}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelectMatch(m.id);
-                        }}
-                      >
-                        View Commentary
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.primaryAction}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelectMatch(m.id);
-                        }}
-                      >
-                        Open Match <ArrowRight size={14} aria-hidden="true" />
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    {m.scoreboard.resultText ? (
-                      <div className={styles.resultPill}>{m.scoreboard.resultText}</div>
                     ) : (
-                      <div className={styles.liveInfoBar}>
-                        <span>{hasScore ? `Seq #${m.lastSeq}` : 'Ready to start'}</span>
-                      </div>
+                      <span className={styles.statusPill}>{m.status}</span>
                     )}
-                    <div className={styles.cardActions}>
-                      <button
-                        type="button"
-                        className={styles.linkAction}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelectMatch(m.id);
-                        }}
-                      >
-                        Open Match <ArrowRight size={14} aria-hidden="true" />
-                      </button>
+                  </div>
+
+                  <h3 className={styles.cardTitle} title={m.title}>
+                    {m.title}
+                  </h3>
+
+                  <div className={styles.teamsBlock}>
+                    <div className={styles.teamRow}>
+                      <span className={styles.teamLeft}>
+                        <Avatar name={m.teamA.code} imageUrl={m.teamA.logoUrl} size={24} tone="tertiary" />
+                        <span>{m.teamA.name}</span>
+                      </span>
+                      <span className={styles.scoreText}>
+                        {teamAScore ? (
+                          <>
+                            {teamAScore.runs}/{teamAScore.wickets}
+                            <span className={styles.overText}>({teamAScore.overs} ov)</span>
+                          </>
+                        ) : (
+                          <span className={styles.overText}>—</span>
+                        )}
+                      </span>
                     </div>
-                  </>
-                )}
-              </article>
-            );
-          })}
+
+                    <div className={styles.teamRow}>
+                      <span className={styles.teamLeft}>
+                        <Avatar name={m.teamB.code} imageUrl={m.teamB.logoUrl} size={24} tone="primary" />
+                        <span>{m.teamB.name}</span>
+                      </span>
+                      <span className={styles.scoreText}>
+                        {teamBScore ? (
+                          <>
+                            {teamBScore.runs}/{teamBScore.wickets}
+                            <span className={styles.overText}>({teamBScore.overs} ov)</span>
+                          </>
+                        ) : (
+                          <span className={styles.overText}>—</span>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+
+                  {isLive ? (
+                    <>
+                      <div className={styles.liveInfoBar}>
+                        <span>
+                          {m.scoreboard.resultText
+                            ? m.scoreboard.resultText
+                            : hasScore
+                              ? `Innings ${m.currentInnings} · Seq #${m.lastSeq}`
+                              : 'Waiting for first ball'}
+                        </span>
+                        {hasScore && (
+                          <span className={styles.liveRate}>
+                            CRR: {m.scoreboard.runRate.toFixed(1)}
+                            {requiredRate ? ` / RR: ${requiredRate}` : ''}
+                          </span>
+                        )}
+                      </div>
+                      <div className={styles.cardActions}>
+                        <button
+                          type="button"
+                          className={styles.secondaryAction}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectMatch(m.id);
+                          }}
+                        >
+                          View Commentary
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.primaryAction}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectMatch(m.id);
+                          }}
+                        >
+                          Open Match <ArrowRight size={13} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {m.scoreboard.resultText ? (
+                        <div className={styles.resultPill}>{m.scoreboard.resultText}</div>
+                      ) : (
+                        <div className={styles.liveInfoBar}>
+                          <span>{hasScore ? `Seq #${m.lastSeq}` : 'Ready to start'}</span>
+                        </div>
+                      )}
+                      <div className={styles.cardActions}>
+                        <button
+                          type="button"
+                          className={styles.linkAction}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectMatch(m.id);
+                          }}
+                        >
+                          Open Match <ArrowRight size={13} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+
+          {canScrollRight && (
+            <button
+              type="button"
+              className={`${styles.navArrow} ${styles.navArrowRight}`}
+              onClick={() => scrollCarousel(1)}
+              aria-label="Scroll matches right"
+            >
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          )}
         </section>
       )}
 
