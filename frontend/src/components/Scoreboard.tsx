@@ -142,6 +142,19 @@ export function Scoreboard({
         ? styles.eventPillFour
         : styles.eventPillNeutral;
 
+  const team1 =
+    match.currentInnings === 2
+      ? (scoreboard.bowlingTeam ?? match.teamA)
+      : (scoreboard.battingTeam ?? match.teamA);
+  const team2 =
+    match.currentInnings === 2
+      ? (scoreboard.battingTeam ?? match.teamB)
+      : (scoreboard.bowlingTeam ?? match.teamB);
+  const team2HasBatted =
+    match.currentInnings === 2 ||
+    scoreboard.innings2.legalBalls > 0 ||
+    scoreboard.innings2.runs > 0;
+
   const eventBannerText = latestBall
     ? latestBall.isWicket
       ? `OUT! · ${latestBall.over}th Over`
@@ -194,65 +207,81 @@ export function Scoreboard({
         </div>
 
         <div className={styles.scoreRow}>
-            <div className={styles.teamScore}>
-              <Avatar
-                name={scoreboard.battingTeam?.code ?? 'TM'}
-                imageUrl={scoreboard.battingTeam?.logoUrl}
-                size={50}
-                tone="tertiary"
-              />
-              <div>
-                <div className={styles.teamCode}>
-                  <span>{scoreboard.battingTeam?.name ?? 'Batting'}</span>
-                  {scoreboard.bowlingTeam && (
-                    <span className={styles.vsPill}>vs {scoreboard.bowlingTeam.code}</span>
-                  )}
-                </div>
-                <div className={styles.scoreLine}>
-                  <span className={styles.bigScore} aria-live="polite">
-                    <AnimatedNumber
-                      value={scoreboard.runs}
-                      resetKey={`${match.id}-${match.currentInnings}`}
-                    />
-                    /
-                    <AnimatedNumber
-                      value={scoreboard.wickets}
-                      resetKey={`${match.id}-${match.currentInnings}`}
-                    />
-                  </span>
-                  <span className={styles.overs}>
-                    ({scoreboard.overs} / {match.oversPerInnings} ov)
-                  </span>
-                </div>
-                <div className={styles.subRates}>
-                  <span>
-                    CRR:{' '}
-                    <AnimatedNumber
-                      value={scoreboard.runRate}
-                      decimals={2}
-                      resetKey={`${match.id}-${match.currentInnings}`}
-                    />
-                  </span>
-                  {projectedScore !== null && (
-                    <span>
-                      {' '}
-                      · Proj. Score:{' '}
-                      <AnimatedNumber
-                        value={projectedScore}
-                        resetKey={`${match.id}-${match.currentInnings}`}
-                      />
-                    </span>
-                  )}
-                  {targetRuns !== null && (
-                    <span>
-                      {' '}
-                      · Target: {targetRuns}
-                      {requiredRate ? ` · RRR: ${requiredRate}` : ''}
-                    </span>
-                  )}
-                </div>
+          <div className={styles.dualScoreStack} aria-live="polite">
+            <div
+              className={`${styles.dualTeamRow} ${
+                match.currentInnings === 1 ? styles.dualTeamActive : styles.dualTeamDim
+              }`}
+            >
+              <div className={styles.dualTeamLeft}>
+                <Avatar name={team1.code} imageUrl={team1.logoUrl} size={22} tone="tertiary" />
+                <span className={styles.dualTeamName}>{team1.name}</span>
+              </div>
+              <div className={styles.dualTeamScore}>
+                <span className={styles.dualScoreNum}>
+                  <AnimatedNumber value={scoreboard.innings1.runs} resetKey={`${match.id}-inn1`} />
+                  /
+                  <AnimatedNumber value={scoreboard.innings1.wickets} resetKey={`${match.id}-inn1`} />
+                </span>
+                <span className={styles.dualOvers}>({scoreboard.innings1.overs} ov)</span>
               </div>
             </div>
+
+            <div
+              className={`${styles.dualTeamRow} ${
+                match.currentInnings === 2 ? styles.dualTeamActive : styles.dualTeamDim
+              }`}
+            >
+              <div className={styles.dualTeamLeft}>
+                <Avatar name={team2.code} imageUrl={team2.logoUrl} size={22} tone="primary" />
+                <span className={styles.dualTeamName}>{team2.name}</span>
+              </div>
+              <div className={styles.dualTeamScore}>
+                {team2HasBatted ? (
+                  <>
+                    <span className={styles.dualScoreNum}>
+                      <AnimatedNumber value={scoreboard.innings2.runs} resetKey={`${match.id}-inn2`} />
+                      /
+                      <AnimatedNumber value={scoreboard.innings2.wickets} resetKey={`${match.id}-inn2`} />
+                    </span>
+                    <span className={styles.dualOvers}>({scoreboard.innings2.overs} ov)</span>
+                  </>
+                ) : (
+                  <span className={styles.dualYetToBat}>Yet to bat</span>
+                )}
+              </div>
+            </div>
+
+            <div className={styles.subRates}>
+              <span>
+                CRR:{' '}
+                <AnimatedNumber
+                  value={scoreboard.runRate}
+                  decimals={2}
+                  resetKey={`${match.id}-${match.currentInnings}`}
+                />
+              </span>
+              {projectedScore !== null && (
+                <span>
+                  {' '}
+                  · Proj:{' '}
+                  <AnimatedNumber
+                    value={projectedScore}
+                    resetKey={`${match.id}-${match.currentInnings}`}
+                  />
+                </span>
+              )}
+              {targetRuns !== null && (
+                <span>
+                  {' '}
+                  · Target: {targetRuns}
+                  {match.status !== 'completed' && runsNeeded > 0 && requiredRate
+                    ? ` · RRR: ${requiredRate}`
+                    : ''}
+                </span>
+              )}
+            </div>
+          </div>
 
             <div className={styles.eventStage} aria-live="polite" aria-atomic="true">
               {celebration ? (
@@ -348,14 +377,8 @@ export function Scoreboard({
                 </span>
               </div>
               <div className={styles.metricCol}>
-                <span className={styles.statLabel}>
-                  {match.currentInnings === 2 ? '1st Inn' : 'Innings'}
-                </span>
-                <span className={styles.statValue}>
-                  {match.currentInnings === 2
-                    ? `${scoreboard.innings1.runs}/${scoreboard.innings1.wickets}`
-                    : `${match.currentInnings} of 2`}
-                </span>
+                <span className={styles.statLabel}>Innings</span>
+                <span className={styles.statValue}>{match.currentInnings} of 2</span>
               </div>
             </div>
           </div>

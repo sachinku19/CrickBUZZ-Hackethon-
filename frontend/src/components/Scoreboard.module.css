@@ -120,10 +120,10 @@
 .scoreRow {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(250px, 1.05fr) minmax(0, 1fr) auto;
   align-items: center;
   gap: 20px;
-  padding: 16px 2px;
+  padding: 12px 2px;
   overflow: hidden;
   transition: var(--theme-transition);
 }
@@ -131,71 +131,90 @@
 @media (max-width: 960px) {
   .scoreRow {
     grid-template-columns: 1fr;
-    gap: 14px;
+    gap: 12px;
   }
 }
 
-.teamScore {
+.dualScoreStack {
   display: flex;
-  align-items: center;
-  gap: 13px;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 340px;
 }
 
-.teamCode {
+.dualTeamRow {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.84rem;
+  justify-content: space-between;
+  gap: 14px;
+  line-height: 1.15;
+}
+
+.dualTeamLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dualTeamName {
+  font-size: 0.9rem;
   font-weight: 700;
-  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dualTeamActive .dualTeamName {
+  color: var(--text-primary);
+}
+
+.dualTeamDim .dualTeamName {
   color: var(--text-secondary);
-  letter-spacing: 0.03em;
-}
-
-.vsPill {
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
   font-weight: 600;
-  color: var(--outline);
-  background: var(--surface-card);
-  border: 1px solid var(--outline-variant);
-  padding: 1px 6px;
-  border-radius: var(--radius-pill);
 }
 
-.scoreLine {
-  display: flex;
+.dualTeamScore {
+  display: inline-flex;
   align-items: baseline;
-  gap: 9px;
-  margin-top: 2px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
-.bigScore {
-  display: inline-block;
-  transform-origin: left center;
+.dualScoreNum {
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 4.5vw, 2.75rem);
   font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  color: var(--inverse-surface);
   font-variant-numeric: tabular-nums;
-  will-change: transform;
+  letter-spacing: -0.015em;
 }
 
-.overs {
-  display: inline-block;
+.dualTeamActive .dualScoreNum {
+  font-size: 1.38rem;
+  color: var(--inverse-surface);
+}
+
+.dualTeamDim .dualScoreNum {
+  font-size: 1.12rem;
+  color: var(--text-secondary);
+}
+
+.dualOvers {
   font-family: var(--font-mono);
-  font-size: 0.86rem;
-  color: var(--outline);
+  font-size: 0.72rem;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  color: var(--outline);
+}
+
+.dualYetToBat {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--outline);
 }
 
 .subRates {
-  margin-top: 3px;
+  margin-top: 2px;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: var(--outline);
 }
 
