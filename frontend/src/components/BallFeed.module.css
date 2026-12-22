@@ -56,12 +56,7 @@
   background: var(--surface);
   border: 1px solid var(--outline-variant);
   border-left: 3px solid transparent;
-  transition: border-color 0.15s, background 0.15s, transform 0.15s;
-}
-
-.item:hover {
-  border-color: var(--outline);
-  background: var(--surface-card);
+  transition: var(--theme-transition);
 }
 
 .itemFour {
