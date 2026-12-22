@@ -10,7 +10,6 @@ import {
   MessageSquare,
   Monitor,
   Moon,
-  Radio,
   SlidersHorizontal,
   Sparkles,
   Sun,
@@ -441,11 +440,6 @@ export default function App() {
       : []),
   ];
 
-  const liveMatches = matches.filter(
-    (m) => m.status === 'live' || m.status === 'innings_break'
-  );
-  const featuredLive = liveMatches.find((m) => m.id === 'demo') ?? liveMatches[0] ?? null;
-
   const activeInn = details
     ? details.match.currentInnings === 2
       ? details.scoreboard.innings2
@@ -485,25 +479,6 @@ export default function App() {
               />
               <h1 className="sr-only">KrikBuzz</h1>
             </button>
-
-            {featuredLive && (
-              <button
-                type="button"
-                className={styles.topTicker}
-                onClick={() => navigateToMatch(featuredLive.id)}
-                title={`Jump to ${featuredLive.title}`}
-              >
-                <Radio size={13} color="var(--secondary)" aria-hidden="true" />
-                <span>{liveMatches.length} Live</span>
-                <span>·</span>
-                <span>
-                  {featuredLive.teamA.code} vs {featuredLive.teamB.code}{' '}
-                  {featuredLive.lastSeq > 0
-                    ? `${featuredLive.scoreboard.runs}/${featuredLive.scoreboard.wickets} (${featuredLive.scoreboard.overs})`
-                    : ''}
-                </span>
-              </button>
-            )}
           </div>
 
           <div className={styles.authArea}>

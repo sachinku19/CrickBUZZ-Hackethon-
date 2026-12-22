@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Globe, Radio, RefreshCw } from 'lucide-react';
+import { ArrowRight, Globe, RefreshCw } from 'lucide-react';
 import type { ExternalFeedResponse, MatchSummary } from '../types/match.ts';
 import { Avatar } from './Avatar.tsx';
 import styles from './MatchesPage.module.css';
@@ -55,19 +55,11 @@ export function MatchesPage({
     return okStatus && okFormat;
   });
 
-  const liveCount = matches.filter(
-    (m) => m.status === 'live' || m.status === 'innings_break'
-  ).length;
-
   return (
     <div className={styles.wrapper}>
       <section className={styles.hero} aria-label="Match centre hub">
         <div className={styles.heroTop}>
           <h2>Matches</h2>
-          <span className={styles.eyebrow}>
-            <Radio size={12} aria-hidden="true" />
-            {liveCount} Live · {matches.length} Total
-          </span>
         </div>
 
         <div className={styles.filtersRow}>
