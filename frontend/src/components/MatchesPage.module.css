@@ -161,11 +161,11 @@
 }
 
 .navArrowLeft {
-  left: -14px;
+  left: -10px;
 }
 
 .navArrowRight {
-  right: -14px;
+  right: -10px;
 }
 
 @media (max-width: 640px) {
