@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 
 interface AvatarProps {
   name: string;
@@ -14,6 +14,12 @@ const TONE_MAP = {
 };
 
 export function Avatar({ name, imageUrl, size = 32, tone = 'tertiary' }: AvatarProps) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [imageUrl]);
+
   const palette = TONE_MAP[tone];
   const initials = name
     .split(/\s+/)
@@ -27,6 +33,7 @@ export function Avatar({ name, imageUrl, size = 32, tone = 'tertiary' }: AvatarP
     height: size,
     borderRadius: '50%',
     objectFit: 'cover',
+    objectPosition: 'center top',
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -40,8 +47,17 @@ export function Avatar({ name, imageUrl, size = 32, tone = 'tertiary' }: AvatarP
     border: `1px solid ${palette.border}`,
   };
 
-  if (imageUrl) {
-    return <img src={imageUrl} alt={name} style={style} loading="lazy" />;
+  if (imageUrl && !imgFailed) {
+    return (
+      <img
+        src={imageUrl}
+        alt={name}
+        style={style}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setImgFailed(true)}
+      />
+    );
   }
 
   return (
