@@ -87,8 +87,14 @@ export function Scoreboard({
   onOpenScorecard,
 }: ScoreboardProps) {
   const { match, scoreboard } = details;
-  const activeSummary =
+  const activeSummaryRaw =
     match.currentInnings === 2 ? match.innings2Summary : match.innings1Summary;
+  const activeInn =
+    match.currentInnings === 2 ? scoreboard.innings2 : scoreboard.innings1;
+  const activeSummary =
+    activeSummaryRaw && (activeInn.isComplete || match.status === 'completed')
+      ? activeSummaryRaw
+      : null;
 
   const latestBall = recentBalls[0];
   const inningsBalls = recentBalls
@@ -110,9 +116,6 @@ export function Scoreboard({
       balls,
       runs: balls.reduce((sum, b) => sum + b.totalRuns, 0),
     }));
-
-  const activeInn =
-    match.currentInnings === 2 ? scoreboard.innings2 : scoreboard.innings1;
 
   const strikerStat = latestBall
     ? activeInn.batterStats.find((b) => b.playerId === latestBall.striker.id)
@@ -185,28 +188,6 @@ export function Scoreboard({
       {/* Editorial Match Header above the Scoreboard */}
       <div className={styles.matchHeader}>
         <div className={styles.matchEyebrow}>
-          <span>{match.format}</span>
-          <span>·</span>
-          {match.isDemo && (
-            <>
-              <span>Live Demo</span>
-              <span>·</span>
-            </>
-          )}
-          <span>Innings {match.currentInnings} of 2</span>
-          <span>·</span>
-          <span>{match.oversPerInnings} Overs</span>
-          <span>·</span>
-          <span>SEQ #{lastSeq}</span>
-        </div>
-
-        <div className={styles.matchTitleRow}>
-          <Avatar name={match.teamA.code} imageUrl={match.teamA.logoUrl} size={32} tone="tertiary" />
-          <h2 className={styles.matchTitle}>{match.title}</h2>
-          <Avatar name={match.teamB.code} imageUrl={match.teamB.logoUrl} size={32} tone="primary" />
-        </div>
-
-        <div className={styles.matchStatusMeta}>
           {isLive ? (
             <span className={styles.headerLiveTag}>
               <span className={styles.headerLiveDot} aria-hidden="true" />
@@ -215,19 +196,30 @@ export function Scoreboard({
           ) : (
             <span className={styles.statusBadge}>{match.status.replace('_', ' ')}</span>
           )}
-          <span className={styles.wsText}>
-            {wsStatus === 'open'
-              ? 'Real-time WebSocket connected'
-              : wsStatus === 'reconnecting'
-                ? 'Reconnecting WebSocket…'
-                : 'Connecting…'}
-          </span>
+          <span>·</span>
+          <span>{match.format}</span>
+          <span>·</span>
+          <span>Innings {match.currentInnings} of 2</span>
+          <span>·</span>
+          <span>{match.oversPerInnings} Overs</span>
+          {wsStatus !== 'open' && (
+            <span className={styles.offlineBadge} role="status" aria-live="polite">
+              <RefreshCw size={11} aria-hidden="true" />
+              {wsStatus === 'reconnecting' ? 'Reconnecting…' : 'Connecting…'}
+            </span>
+          )}
           {isOfflineCached && (
             <span className={styles.offlineBadge} role="status">
               <WifiOff size={12} aria-hidden="true" />
               Offline Cache
             </span>
           )}
+        </div>
+
+        <div className={styles.matchTitleRow}>
+          <Avatar name={match.teamA.code} imageUrl={match.teamA.logoUrl} size={32} tone="tertiary" />
+          <h2 className={styles.matchTitle}>{match.title}</h2>
+          <Avatar name={match.teamB.code} imageUrl={match.teamB.logoUrl} size={32} tone="primary" />
         </div>
       </div>
 
@@ -521,7 +513,7 @@ export function Scoreboard({
                 disabled={wsStatus !== 'open'}
               >
                 <RefreshCw size={13} aria-hidden="true" />
-                Test Replay
+                Refresh Feed
               </button>
               {onOpenScorecard && (
                 <button

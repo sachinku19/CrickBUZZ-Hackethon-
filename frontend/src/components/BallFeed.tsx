@@ -59,7 +59,6 @@ export function BallFeed({ balls }: BallFeedProps) {
                     <span className={styles.vsWord}>to</span>
                     <Avatar name={ball.striker.name} imageUrl={ball.striker.imageUrl} size={24} tone="tertiary" />
                     <span>{ball.striker.name}</span>
-                    <span className={styles.seq}>SEQ #{ball.seq}</span>
                   </div>
                   <p className={`${styles.commentary} ${ball.commentary ? '' : styles.pending}`}>
                     {ball.commentary ? (

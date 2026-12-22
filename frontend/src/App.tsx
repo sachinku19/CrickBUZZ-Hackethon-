@@ -933,7 +933,7 @@ export default function App() {
                         Match AI
                       </h3>
                       <p className={styles.emptySmall}>
-                        Ask grounded questions backed strictly by live MySQL ball-by-ball records.
+                        Ask questions about scores, batters, bowlers, and live match stats.
                       </p>
                       <button
                         type="button"
@@ -953,7 +953,7 @@ export default function App() {
       </main>
 
       <footer className={styles.footer}>
-        KrikBuzz · Real-Time Cricket Match Centre · TypeScript · Express · Prisma · MySQL · WebSockets · Cloudinary
+        KrikBuzz · Live Cricket Match Centre
       </footer>
 
       {showAuthModal && (

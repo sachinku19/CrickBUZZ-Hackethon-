@@ -206,7 +206,7 @@ export function MatchesPage({
                           {m.scoreboard.resultText
                             ? m.scoreboard.resultText
                             : hasScore
-                              ? `Innings ${m.currentInnings} · Seq #${m.lastSeq}`
+                              ? `Innings ${m.currentInnings} · ${m.scoreboard.overs} ov`
                               : 'Waiting for first ball'}
                         </span>
                         {hasScore && (
@@ -245,7 +245,7 @@ export function MatchesPage({
                         <div className={styles.resultPill}>{m.scoreboard.resultText}</div>
                       ) : (
                         <span className={styles.liveRate}>
-                          {hasScore ? `Seq #${m.lastSeq}` : 'Ready to start'}
+                          {hasScore ? `${m.scoreboard.overs} ov played` : 'Ready to start'}
                         </span>
                       )}
                       <button
