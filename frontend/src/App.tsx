@@ -120,7 +120,31 @@ export default function App() {
   const [chatMessages, setChatMessages] = useState<ChatMessageItem[]>([]);
   const [celebration, setCelebration] = useState<ScoreboardCelebration | null>(null);
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+  const [headerHidden, setHeaderHidden] = useState(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Smart headroom scroll: hide brand bar on downward scroll, reveal on slight upward scroll
+  useEffect(() => {
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y <= 32) {
+        setHeaderHidden(false);
+        lastY = y;
+        return;
+      }
+      const delta = y - lastY;
+      if (delta > 8) {
+        setHeaderHidden(true);
+        lastY = y;
+      } else if (delta < -6) {
+        setHeaderHidden(false);
+        lastY = y;
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // Auto-clear the in-box 3D celebration after its 2.6s animation finishes.
   useEffect(() => {
@@ -516,7 +540,8 @@ export default function App() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.headerWrap}>
+      <div className={`${styles.chromeFixed} ${headerHidden ? styles.chromeFixedHidden : ''}`}>
+        <header className={styles.headerWrap}>
         <div className={styles.topbar}>
           <div className={styles.brandGroup}>
             <button
@@ -677,6 +702,8 @@ export default function App() {
           </div>
         )}
       </div>
+      </div>
+      <div className={styles.chromeSpacer} aria-hidden="true" />
 
       <main className={styles.shell}>
         {!selectedMatchId && selectedNewsId ? (
@@ -741,7 +768,11 @@ export default function App() {
                   onOpenScorecard={() => setActiveTab('scorecard')}
                 />
 
-                <nav className={styles.matchTabsBar} role="tablist" aria-label="Match sections">
+                <nav
+                  className={`${styles.matchTabsBar} ${headerHidden ? styles.matchTabsBarCompact : ''}`}
+                  role="tablist"
+                  aria-label="Match sections"
+                >
                   {tabs.map((t) => (
                     <button
                       key={t.key}
