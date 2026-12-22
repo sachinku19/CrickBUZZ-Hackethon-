@@ -1,48 +1,49 @@
 .wrapper {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .hero {
   background: var(--surface-card);
   border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-  padding: 22px 24px;
-  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-md);
+  padding: 11px 16px;
+  box-shadow: var(--shadow-xs);
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-  background-image:
-    radial-gradient(circle at 96% 14%, rgba(0, 130, 84, 0.08), transparent 36%),
-    radial-gradient(circle at 4% 94%, rgba(11, 79, 138, 0.08), transparent 38%);
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
   transition: var(--theme-transition);
 }
 
 .heroTop {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 600;
+  font-size: 0.66rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   color: var(--primary);
+  background: var(--primary-soft);
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
 }
 
 .hero h2 {
-  margin: 4px 0 3px;
+  margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.8rem, 4vw, 2.35rem);
+  font-size: 1.38rem;
   font-weight: 800;
   line-height: 1;
   color: var(--text-primary);
@@ -50,15 +51,14 @@
 
 .heroSub {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.82rem;
   color: var(--text-secondary);
 }
 
 .filtersRow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -67,22 +67,42 @@
   background: var(--surface-container);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-pill);
-  padding: 3px;
-  gap: 3px;
+  padding: 2px;
+  gap: 2px;
   flex-wrap: wrap;
   transition: var(--theme-transition);
 }
 
 .filterBtn {
-  padding: 6px 13px;
+  padding: 4px 11px;
   border-radius: var(--radius-pill);
   border: none;
   background: transparent;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
   transition: var(--theme-transition);
+}
+
+.refreshBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--outline-variant);
+  background: var(--surface);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--theme-transition);
+}
+
+.refreshBtn:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .filterBtn:hover {

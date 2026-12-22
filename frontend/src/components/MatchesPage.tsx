@@ -63,26 +63,11 @@ export function MatchesPage({
     <div className={styles.wrapper}>
       <section className={styles.hero} aria-label="Match centre hub">
         <div className={styles.heroTop}>
-          <div>
-            <div className={styles.eyebrow}>
-              <Radio size={13} aria-hidden="true" />
-              {liveCount} Live Now · {matches.length} Total Matches
-            </div>
-            <h2>Live &amp; Upcoming Matches</h2>
-            <p className={styles.heroSub}>
-              Pick any match to open live commentary, full scorecard, squads, predictions, fan chat, and grounded AI Q&amp;A.
-            </p>
-          </div>
-          <button
-            type="button"
-            className={styles.filterBtn}
-            style={{ border: '1px solid var(--outline-variant)', background: 'var(--surface-card)', display: 'inline-flex', alignItems: 'center', gap: 6 }}
-            onClick={onRefresh}
-            disabled={loading}
-          >
-            <RefreshCw size={13} aria-hidden="true" />
-            Refresh
-          </button>
+          <h2>Matches</h2>
+          <span className={styles.eyebrow}>
+            <Radio size={12} aria-hidden="true" />
+            {liveCount} Live · {matches.length} Total
+          </span>
         </div>
 
         <div className={styles.filtersRow}>
@@ -113,6 +98,16 @@ export function MatchesPage({
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            className={styles.refreshBtn}
+            onClick={onRefresh}
+            disabled={loading}
+          >
+            <RefreshCw size={12} aria-hidden="true" />
+            Refresh
+          </button>
         </div>
       </section>
 
