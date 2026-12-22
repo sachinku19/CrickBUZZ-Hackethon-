@@ -1,0 +1,225 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  fan
+  admin
+}
+
+enum PlayerRole {
+  batter
+  bowler
+  all_rounder
+  wicket_keeper
+}
+
+enum MatchFormat {
+  T20
+  ODI
+  TEST
+}
+
+enum MatchStatus {
+  upcoming
+  live
+  innings_break
+  completed
+}
+
+enum ExtraType {
+  none
+  wide
+  no_ball
+  bye
+  leg_bye
+}
+
+enum WicketType {
+  bowled
+  caught
+  lbw
+  run_out
+  stumped
+  hit_wicket
+}
+
+enum PredictionBucket {
+  B_0_5     @map("0-5")
+  B_6_10    @map("6-10")
+  B_11_PLUS @map("11+")
+}
+
+enum ModerationStatus {
+  approved
+  blocked
+}
+
+model User {
+  id             Int           @id @default(autoincrement())
+  email          String        @unique @db.VarChar(191)
+  passwordHash   String        @map("password_hash") @db.VarChar(255)
+  name           String        @db.VarChar(120)
+  role           UserRole      @default(fan)
+  avatarUrl      String?       @map("avatar_url") @db.VarChar(500)
+  avatarPublicId String?       @map("avatar_public_id") @db.VarChar(255)
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  predictions  Prediction[]
+  chatMessages ChatMessage[]
+
+  @@map("users")
+}
+
+model Team {
+  id           Int      @id @default(autoincrement())
+  code         String   @unique @db.VarChar(16)
+  name         String   @db.VarChar(100)
+  logoUrl      String?  @map("logo_url") @db.VarChar(500)
+  logoPublicId String?  @map("logo_public_id") @db.VarChar(255)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  players        Player[]
+  homeMatches    Match[]  @relation("TeamA")
+  awayMatches    Match[]  @relation("TeamB")
+  innings1BatFor Match[]  @relation("Innings1Batting")
+  innings2BatFor Match[]  @relation("Innings2Batting")
+
+  @@map("teams")
+}
+
+model Player {
+  id            Int        @id @default(autoincrement())
+  name          String     @db.VarChar(120)
+  role          PlayerRole
+  jerseyNumber  Int?       @map("jersey_number")
+  imageUrl      String?    @map("image_url") @db.VarChar(500)
+  imagePublicId String?    @map("image_public_id") @db.VarChar(255)
+  teamId        Int        @map("team_id")
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+
+  team           Team   @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  ballsFaced     Ball[] @relation("Striker")
+  ballsNonStrike Ball[] @relation("NonStriker")
+  ballsBowled    Ball[] @relation("Bowler")
+  dismissals     Ball[] @relation("DismissedPlayer")
+  fieldingActs   Ball[] @relation("Fielder")
+
+  @@unique([teamId, name])
+  @@index([teamId])
+  @@map("players")
+}
+
+model Match {
+  id                    String      @id @db.VarChar(64)
+  title                 String      @db.VarChar(160)
+  format                MatchFormat @default(T20)
+  oversPerInnings       Int         @default(20) @map("overs_per_innings")
+  status                MatchStatus @default(live)
+  currentInnings        Int         @default(1) @map("current_innings")
+  lastSeq               Int         @default(0) @map("last_seq")
+  isDemo                Boolean     @default(false) @map("is_demo")
+  teamAId               Int         @map("team_a_id")
+  teamBId               Int         @map("team_b_id")
+  innings1BattingTeamId Int?        @map("innings1_batting_team_id")
+  innings2BattingTeamId Int?        @map("innings2_batting_team_id")
+  innings1Summary       String?     @map("innings1_summary") @db.Text
+  innings2Summary       String?     @map("innings2_summary") @db.Text
+  createdAt             DateTime    @default(now()) @map("created_at")
+  updatedAt             DateTime    @updatedAt @map("updated_at")
+
+  teamA               Team          @relation("TeamA", fields: [teamAId], references: [id], onDelete: Restrict)
+  teamB               Team          @relation("TeamB", fields: [teamBId], references: [id], onDelete: Restrict)
+  innings1BattingTeam Team?         @relation("Innings1Batting", fields: [innings1BattingTeamId], references: [id], onDelete: SetNull)
+  innings2BattingTeam Team?         @relation("Innings2Batting", fields: [innings2BattingTeamId], references: [id], onDelete: SetNull)
+  balls               Ball[]
+  predictions         Prediction[]
+  chatMessages        ChatMessage[]
+
+  @@index([status])
+  @@index([teamAId])
+  @@index([teamBId])
+  @@map("matches")
+}
+
+model Ball {
+  id                Int         @id @default(autoincrement())
+  matchId           String      @map("match_id") @db.VarChar(64)
+  seq               Int
+  innings           Int
+  overNumber        Int         @map("over_number")
+  ballInOver        Int         @map("ball_in_over")
+  isLegal           Boolean     @default(true) @map("is_legal")
+  runsOffBat        Int         @default(0) @map("runs_off_bat")
+  extraRuns         Int         @default(0) @map("extra_runs")
+  totalRuns         Int         @default(0) @map("total_runs")
+  extraType         ExtraType   @default(none) @map("extra_type")
+  isWicket          Boolean     @default(false) @map("is_wicket")
+  wicketType        WicketType? @map("wicket_type")
+  strikerId         Int         @map("striker_id")
+  nonStrikerId      Int         @map("non_striker_id")
+  bowlerId          Int         @map("bowler_id")
+  dismissedPlayerId Int?        @map("dismissed_player_id")
+  fielderId         Int?        @map("fielder_id")
+  commentary        String?     @db.VarChar(500)
+  createdAt         DateTime    @default(now()) @map("created_at")
+
+  match           Match   @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  striker         Player  @relation("Striker", fields: [strikerId], references: [id], onDelete: Restrict)
+  nonStriker      Player  @relation("NonStriker", fields: [nonStrikerId], references: [id], onDelete: Restrict)
+  bowler          Player  @relation("Bowler", fields: [bowlerId], references: [id], onDelete: Restrict)
+  dismissedPlayer Player? @relation("DismissedPlayer", fields: [dismissedPlayerId], references: [id], onDelete: SetNull)
+  fielder         Player? @relation("Fielder", fields: [fielderId], references: [id], onDelete: SetNull)
+
+  @@unique([matchId, seq])
+  @@index([matchId, innings, overNumber])
+  @@index([strikerId])
+  @@index([bowlerId])
+  @@map("balls")
+}
+
+model Prediction {
+  id            Int              @id @default(autoincrement())
+  userId        Int              @map("user_id")
+  matchId       String           @map("match_id") @db.VarChar(64)
+  innings       Int
+  overNumber    Int              @map("over_number")
+  bucket        PredictionBucket
+  actualRuns    Int?             @map("actual_runs")
+  pointsAwarded Int?             @map("points_awarded")
+  scoredAt      DateTime?        @map("scored_at")
+  createdAt     DateTime         @default(now()) @map("created_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, matchId, innings, overNumber])
+  @@index([matchId, innings, overNumber])
+  @@index([matchId, userId])
+  @@map("predictions")
+}
+
+model ChatMessage {
+  id               Int              @id @default(autoincrement())
+  matchId          String           @map("match_id") @db.VarChar(64)
+  userId           Int              @map("user_id")
+  text             String           @db.VarChar(500)
+  moderationStatus ModerationStatus @default(approved) @map("moderation_status")
+  moderationReason String?          @map("moderation_reason") @db.VarChar(255)
+  createdAt        DateTime         @default(now()) @map("created_at")
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([matchId, createdAt])
+  @@index([userId])
+  @@map("chat_messages")
+}

@@ -1,0 +1,150 @@
+import { MatchStatus, ModerationStatus } from '@prisma/client';
+import { prisma } from '../config/db.js';
+import { NotFoundError } from '../utils/errors.js';
+import { logger } from '../utils/logger.js';
+import { deleteImage, uploadImageFromBuffer } from './cloudinary.service.js';
+
+export async function listTeamsWithPlayers() {
+  return prisma.team.findMany({
+    orderBy: { code: 'asc' },
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      logoUrl: true,
+      players: {
+        orderBy: { id: 'asc' },
+        select: {
+          id: true,
+          name: true,
+          role: true,
+          jerseyNumber: true,
+          imageUrl: true,
+        },
+      },
+    },
+  });
+}
+
+export async function uploadPlayerImage(playerId: number, buffer: Buffer) {
+  const player = await prisma.player.findUnique({
+    where: { id: playerId },
+    select: { id: true, imagePublicId: true },
+  });
+  if (!player) {
+    throw new NotFoundError(`Player not found: ${playerId}`);
+  }
+
+  const uploaded = await uploadImageFromBuffer(buffer, 'players');
+
+  const updated = await prisma.player.update({
+    where: { id: playerId },
+    data: {
+      imageUrl: uploaded.url,
+      imagePublicId: uploaded.publicId,
+    },
+    select: {
+      id: true,
+      name: true,
+      role: true,
+      jerseyNumber: true,
+      imageUrl: true,
+      teamId: true,
+    },
+  });
+
+  // Clean up replaced Cloudinary asset in the background (best-effort).
+  if (player.imagePublicId) {
+    void deleteImage(player.imagePublicId).catch((err: unknown) => {
+      logger.warn('cloudinary_delete_failed', {
+        publicId: player.imagePublicId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    });
+  }
+
+  return updated;
+}
+
+export async function uploadTeamLogo(teamId: number, buffer: Buffer) {
+  const team = await prisma.team.findUnique({
+    where: { id: teamId },
+    select: { id: true, logoPublicId: true },
+  });
+  if (!team) {
+    throw new NotFoundError(`Team not found: ${teamId}`);
+  }
+
+  const uploaded = await uploadImageFromBuffer(buffer, 'teams');
+
+  const updated = await prisma.team.update({
+    where: { id: teamId },
+    data: {
+      logoUrl: uploaded.url,
+      logoPublicId: uploaded.publicId,
+    },
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      logoUrl: true,
+    },
+  });
+
+  if (team.logoPublicId) {
+    void deleteImage(team.logoPublicId).catch((err: unknown) => {
+      logger.warn('cloudinary_delete_failed', {
+        publicId: team.logoPublicId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    });
+  }
+
+  return updated;
+}
+
+export async function updateMatchStatus(matchId: string, status: MatchStatus) {
+  const match = await prisma.match.findUnique({
+    where: { id: matchId },
+    select: { id: true },
+  });
+  if (!match) {
+    throw new NotFoundError(`Match not found: ${matchId}`);
+  }
+
+  return prisma.match.update({
+    where: { id: matchId },
+    data: { status },
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      currentInnings: true,
+      lastSeq: true,
+      updatedAt: true,
+    },
+  });
+}
+
+export async function listBlockedChatMessages(matchId?: string, limit = 50) {
+  const rows = await prisma.chatMessage.findMany({
+    where: {
+      moderationStatus: ModerationStatus.blocked,
+      ...(matchId ? { matchId } : {}),
+    },
+    orderBy: { createdAt: 'desc' },
+    take: limit,
+    include: {
+      user: { select: { id: true, name: true, email: true } },
+    },
+  });
+
+  return rows.map((row) => ({
+    id: row.id,
+    matchId: row.matchId,
+    user: row.user,
+    text: row.text,
+    reason: row.moderationReason,
+    createdAt: row.createdAt.toISOString(),
+  }));
+}

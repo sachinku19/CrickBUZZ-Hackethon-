@@ -1,0 +1,750 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Activity,
+  ArrowLeft,
+  Award,
+  ClipboardList,
+  LayoutGrid,
+  LogIn,
+  LogOut,
+  MessageSquare,
+  SlidersHorizontal,
+  Sparkles,
+  Target,
+  Trophy,
+  Users,
+} from 'lucide-react';
+import {
+  fetchChat,
+  fetchExternalMatches,
+  fetchLeaderboard,
+  fetchMatchDetails,
+  fetchMatches,
+  fetchMyPredictions,
+} from './api/client.ts';
+import { AdminPanel } from './components/AdminPanel.tsx';
+import { AskMatchPanel } from './components/AskMatchPanel.tsx';
+import { AuthModal } from './components/AuthModal.tsx';
+import { Avatar } from './components/Avatar.tsx';
+import { BallFeed } from './components/BallFeed.tsx';
+import { ChatPanel } from './components/ChatPanel.tsx';
+import { MatchesPage } from './components/MatchesPage.tsx';
+import { PredictionsPanel } from './components/PredictionsPanel.tsx';
+import { Scorecard } from './components/Scorecard.tsx';
+import { Scoreboard, type ScoreboardCelebration } from './components/Scoreboard.tsx';
+import { SquadsPanel } from './components/SquadsPanel.tsx';
+import { useAuth } from './hooks/useAuth.ts';
+import { useMatchSocket } from './hooks/useMatchSocket.ts';
+import type {
+  BallEvent,
+  ChatMessageItem,
+  ExternalFeedResponse,
+  LeaderboardEntry,
+  MatchDetailsResponse,
+  MatchSummary,
+  PredictionItem,
+  WsFrame,
+} from './types/match.ts';
+import styles from './App.module.css';
+
+type TabKey = 'commentary' | 'scorecard' | 'squads' | 'predict' | 'chat' | 'ask' | 'admin';
+
+function readMatchIdFromUrl(): string | null {
+  const params = new URLSearchParams(window.location.search);
+  const value = params.get('match')?.trim();
+  return value || null;
+}
+
+function getOfflineCacheKey(matchId: string): string {
+  return `krikbuzz_offline_match_${matchId}`;
+}
+
+function readOfflineCache(matchId: string): MatchDetailsResponse | null {
+  try {
+    const raw = localStorage.getItem(getOfflineCacheKey(matchId));
+    return raw ? (JSON.parse(raw) as MatchDetailsResponse) : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function App() {
+  const { token, user, login, signup, logout } = useAuth();
+  const [selectedMatchId, setSelectedMatchId] = useState<string | null>(() => readMatchIdFromUrl());
+  const [activeTab, setActiveTab] = useState<TabKey>('commentary');
+  const [showAuthModal, setShowAuthModal] = useState(false);
+
+  // Matches Hub State
+  const [matches, setMatches] = useState<MatchSummary[]>([]);
+  const [externalFeed, setExternalFeed] = useState<ExternalFeedResponse | null>(null);
+  const [matchesLoading, setMatchesLoading] = useState(false);
+
+  // Subscribe to the "all" lobby room on the Matches Hub so EVERY live card ticks ball-by-ball;
+  // switch to the specific match room for isolated updates & exact replay when inside a match.
+  const activeMatchId = selectedMatchId ?? 'all';
+  const [details, setDetails] = useState<MatchDetailsResponse | null>(() =>
+    selectedMatchId ? readOfflineCache(selectedMatchId) : null
+  );
+  const [recentBalls, setRecentBalls] = useState<BallEvent[]>(() =>
+    selectedMatchId ? readOfflineCache(selectedMatchId)?.recentBalls ?? [] : []
+  );
+  const [isOfflineCached, setIsOfflineCached] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [myPredictions, setMyPredictions] = useState<PredictionItem[]>([]);
+  const [chatMessages, setChatMessages] = useState<ChatMessageItem[]>([]);
+  const [celebration, setCelebration] = useState<ScoreboardCelebration | null>(null);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Auto-clear the in-box 3D celebration after its 2.6s animation finishes.
+  useEffect(() => {
+    if (!celebration) return;
+    const timer = setTimeout(() => setCelebration(null), 2650);
+    return () => clearTimeout(timer);
+  }, [celebration]);
+
+  useEffect(() => {
+    return () => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+    };
+  }, []);
+
+  const navigateToMatch = useCallback((matchId: string | null) => {
+    const url = new URL(window.location.href);
+    if (matchId) {
+      url.searchParams.set('match', matchId);
+    } else {
+      url.searchParams.delete('match');
+    }
+    window.history.pushState({}, '', url.toString());
+    setSelectedMatchId(matchId);
+    setActiveTab('commentary');
+    setCelebration(null);
+    setError(null);
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => setSelectedMatchId(readMatchIdFromUrl());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const loadMatchesList = useCallback(async () => {
+    setMatchesLoading(true);
+    try {
+      const res = await fetchMatches();
+      setMatches(res.matches);
+    } catch {
+      // Non-fatal
+    } finally {
+      setMatchesLoading(false);
+    }
+  }, []);
+
+  const loadExternalFeed = useCallback(async () => {
+    try {
+      const res = await fetchExternalMatches();
+      setExternalFeed(res);
+    } catch {
+      // Non-fatal
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadMatchesList();
+    void loadExternalFeed();
+    // WebSocket keeps the live demo card updated ball-by-ball; keep a light sync for status changes.
+    const timer = setInterval(() => {
+      void loadMatchesList();
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, [loadExternalFeed, loadMatchesList]);
+
+  const refreshMatch = useCallback(async (matchId: string) => {
+    try {
+      const data = await fetchMatchDetails(matchId);
+      setDetails(data);
+      setRecentBalls(data.recentBalls);
+      setIsOfflineCached(false);
+      setError(null);
+      localStorage.setItem(getOfflineCacheKey(matchId), JSON.stringify(data));
+      return data;
+    } catch (err) {
+      const cached = readOfflineCache(matchId);
+      if (cached) {
+        setDetails(cached);
+        setRecentBalls(cached.recentBalls);
+        setIsOfflineCached(true);
+        setError(null);
+      } else {
+        setDetails(null);
+        setRecentBalls([]);
+        setError(err instanceof Error ? err.message : 'Unable to load match data');
+      }
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const refreshPredictionsAndBoard = useCallback(async (matchId: string) => {
+    try {
+      const lb = await fetchLeaderboard(matchId);
+      setLeaderboard(lb.leaderboard);
+    } catch {
+      // Non-fatal
+    }
+    if (token) {
+      try {
+        const mine = await fetchMyPredictions(matchId, token);
+        setMyPredictions(mine.predictions);
+      } catch {
+        // Non-fatal
+      }
+    } else {
+      setMyPredictions([]);
+    }
+  }, [token]);
+
+  const refreshChat = useCallback(async (matchId: string) => {
+    try {
+      const res = await fetchChat(matchId, 60);
+      setChatMessages(res.messages);
+    } catch {
+      // Non-fatal
+    }
+  }, []);
+
+  const handleWsFrame = useCallback(
+    (frame: WsFrame) => {
+      // Keep the All Matches hub cards synced live — 1 ball at a time in real time!
+      if (frame.type === 'ball' && frame.scoreboard) {
+        const sb = frame.scoreboard;
+        setMatches((prev) =>
+          prev.map((m) => {
+            if (m.id !== frame.matchId) return m;
+            if (frame.seq <= m.lastSeq) return m;
+            const prevInn1 = m.scoreboard.innings1;
+            const prevInn2 = m.scoreboard.innings2;
+            const inn1TeamId = prevInn1?.teamId ?? m.teamA.id;
+            const inn2TeamId = prevInn2?.teamId ?? m.teamB.id;
+
+            return {
+              ...m,
+              status: sb.status,
+              currentInnings: sb.currentInnings,
+              lastSeq: Math.max(m.lastSeq, frame.seq),
+              scoreboard: {
+                ...m.scoreboard,
+                runs: sb.runs,
+                wickets: sb.wickets,
+                overs: sb.overs,
+                runRate: sb.runRate,
+                ...(sb.currentInnings === 1
+                  ? {
+                      innings1: {
+                        teamId: inn1TeamId,
+                        runs: sb.runs,
+                        wickets: sb.wickets,
+                        overs: sb.overs,
+                        legalBalls: frame.isLegal
+                          ? (prevInn1?.legalBalls ?? 0) + 1
+                          : prevInn1?.legalBalls ?? 0,
+                      },
+                    }
+                  : {
+                      innings2: {
+                        teamId: inn2TeamId,
+                        runs: sb.runs,
+                        wickets: sb.wickets,
+                        overs: sb.overs,
+                        legalBalls: frame.isLegal
+                          ? (prevInn2?.legalBalls ?? 0) + 1
+                          : prevInn2?.legalBalls ?? 0,
+                      },
+                    }),
+              },
+            };
+          })
+        );
+      }
+
+      if (!selectedMatchId) return;
+
+      if (frame.type === 'ball') {
+        if (frame.matchId !== selectedMatchId) return;
+        const incomingBall: BallEvent = frame;
+        setRecentBalls((prev) => {
+          if (prev.some((b) => b.seq === incomingBall.seq)) return prev;
+          return [incomingBall, ...prev].slice(0, 30);
+        });
+
+        setDetails((prev) => {
+          if (!prev || prev.match.id !== selectedMatchId) return prev;
+          const next = frame.scoreboard
+            ? {
+                ...prev,
+                match: {
+                  ...prev.match,
+                  lastSeq: Math.max(prev.match.lastSeq, incomingBall.seq),
+                  currentInnings: frame.scoreboard.currentInnings,
+                  status: frame.scoreboard.status,
+                },
+                scoreboard: {
+                  ...prev.scoreboard,
+                  ...frame.scoreboard,
+                  lastSeq: Math.max(prev.scoreboard.lastSeq, incomingBall.seq),
+                },
+              }
+            : prev;
+          localStorage.setItem(getOfflineCacheKey(selectedMatchId), JSON.stringify(next));
+          return next;
+        });
+
+        // Debounced live refresh on EVERY ball so Batting, Bowling, Crease Strip,
+        // Key Performers & Squad stats tick ball-by-ball (coalescing reconnect replay bursts).
+        if (refreshTimerRef.current) {
+          clearTimeout(refreshTimerRef.current);
+        }
+        refreshTimerRef.current = setTimeout(() => {
+          void refreshMatch(selectedMatchId);
+        }, 120);
+
+        if (incomingBall.isWicket) {
+          setCelebration({ kind: 'wicket', ball: incomingBall, key: incomingBall.seq });
+        } else if (incomingBall.runsOffBat === 6) {
+          setCelebration({ kind: 'six', ball: incomingBall, key: incomingBall.seq });
+        } else if (incomingBall.runsOffBat === 4) {
+          setCelebration({ kind: 'four', ball: incomingBall, key: incomingBall.seq });
+        }
+
+        if (
+          incomingBall.isWicket &&
+          notificationsEnabled &&
+          'Notification' in window &&
+          Notification.permission === 'granted'
+        ) {
+          new Notification('WICKET! — Krikbuzz Live', {
+            body: `${incomingBall.bowler.name} dismissed ${incomingBall.striker.name} (${incomingBall.wicketType ?? 'out'})`,
+          });
+        }
+        return;
+      }
+
+      if (frame.type === 'commentary' && frame.matchId === selectedMatchId) {
+        setRecentBalls((prev) =>
+          prev.map((b) => (b.seq === frame.seq ? { ...b, commentary: frame.commentary } : b))
+        );
+        return;
+      }
+
+      if (frame.type === 'chat' && frame.matchId === selectedMatchId) {
+        setChatMessages((prev) => {
+          if (prev.some((m) => m.id === frame.id)) return prev;
+          return [
+            ...prev,
+            {
+              id: frame.id,
+              matchId: frame.matchId,
+              user: frame.user,
+              text: frame.text,
+              createdAt: frame.createdAt,
+            },
+          ].slice(-80);
+        });
+        return;
+      }
+
+      if (frame.type === 'over_scored' && frame.matchId === selectedMatchId) {
+        void refreshPredictionsAndBoard(selectedMatchId);
+        return;
+      }
+
+      if (frame.type === 'innings_summary' && frame.matchId === selectedMatchId) {
+        setDetails((prev) =>
+          prev
+            ? {
+                ...prev,
+                match: {
+                  ...prev.match,
+                  ...(frame.innings === 1
+                    ? { innings1Summary: frame.summary }
+                    : { innings2Summary: frame.summary }),
+                },
+              }
+            : prev
+        );
+        void refreshMatch(selectedMatchId);
+      }
+    },
+    [notificationsEnabled, refreshMatch, refreshPredictionsAndBoard, selectedMatchId]
+  );
+
+  const { status: wsStatus, lastSeq, setBaselineSeq, simulateReconnect } = useMatchSocket(
+    activeMatchId,
+    handleWsFrame,
+    0
+  );
+
+  useEffect(() => {
+    if (!selectedMatchId) return;
+    setLoading(true);
+    const cached = readOfflineCache(selectedMatchId);
+    setDetails(cached);
+    setRecentBalls(cached?.recentBalls ?? []);
+    setChatMessages([]);
+    setLeaderboard([]);
+    setMyPredictions([]);
+
+    void refreshMatch(selectedMatchId).then((data) => {
+      if (data) setBaselineSeq(data.match.lastSeq);
+    });
+    void refreshChat(selectedMatchId);
+    void refreshPredictionsAndBoard(selectedMatchId);
+  }, [refreshChat, refreshMatch, refreshPredictionsAndBoard, selectedMatchId, setBaselineSeq]);
+
+  async function handleToggleNotifications() {
+    if (!('Notification' in window)) {
+      return;
+    }
+    if (notificationsEnabled) {
+      setNotificationsEnabled(false);
+      return;
+    }
+    const perm =
+      Notification.permission === 'granted'
+        ? 'granted'
+        : await Notification.requestPermission();
+    if (perm === 'granted') {
+      setNotificationsEnabled(true);
+    }
+  }
+
+  const tabs: Array<{ key: TabKey; label: string; icon: ReactNode }> = [
+    { key: 'commentary', label: 'Commentary', icon: <Activity size={14} aria-hidden="true" /> },
+    { key: 'scorecard', label: 'Scorecard', icon: <ClipboardList size={14} aria-hidden="true" /> },
+    { key: 'squads', label: 'Squads', icon: <Users size={14} aria-hidden="true" /> },
+    { key: 'predict', label: 'Predict', icon: <Target size={14} aria-hidden="true" /> },
+    { key: 'chat', label: 'Fan Chat', icon: <MessageSquare size={14} aria-hidden="true" /> },
+    { key: 'ask', label: 'Ask AI', icon: <Sparkles size={14} aria-hidden="true" /> },
+    ...(user?.role === 'admin'
+      ? [{ key: 'admin' as TabKey, label: 'Admin', icon: <SlidersHorizontal size={14} aria-hidden="true" /> }]
+      : []),
+  ];
+
+  const activeInn = details
+    ? details.match.currentInnings === 2
+      ? details.scoreboard.innings2
+      : details.scoreboard.innings1
+    : null;
+
+  const topBatter = activeInn?.batterStats.length
+    ? [...activeInn.batterStats].sort((a, b) => b.runs - a.runs || a.balls - b.balls)[0]
+    : null;
+
+  const topBowler = activeInn?.bowlerStats.length
+    ? [...activeInn.bowlerStats].sort((a, b) => b.wickets - a.wickets || a.economy - b.economy)[0]
+    : null;
+
+  const suggestedOver = details
+    ? (details.match.currentInnings === 2
+        ? details.scoreboard.innings2.completedOvers
+        : details.scoreboard.innings1.completedOvers) + 2
+    : 1;
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.headerWrap}>
+        <div className={styles.topbar}>
+          <button
+            type="button"
+            className={styles.brand}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left' }}
+            onClick={() => navigateToMatch(null)}
+            aria-label="Go to all matches"
+          >
+            <img
+              src="/krikbuzz-logo.png"
+              alt="Krikbuzz Live logo"
+              className={styles.brandLogo}
+            />
+            <div>
+              <h1 className={styles.brandTitle}>Krikbuzz Live</h1>
+              <p className={styles.brandSub}>Match Centre · Live</p>
+            </div>
+          </button>
+
+          <div className={styles.authArea}>
+            {user ? (
+              <>
+                <span className={styles.userChip} title={user.email}>
+                  <Avatar name={user.name} imageUrl={user.avatarUrl} size={24} tone="secondary" />
+                  <span className={styles.userName}>{user.name}</span>
+                  <span className={styles.roleTag}>{user.role}</span>
+                </span>
+                <button type="button" className={styles.logoutBtn} onClick={logout}>
+                  <LogOut size={13} aria-hidden="true" />
+                  Logout
+                </button>
+              </>
+            ) : (
+              <button type="button" className={styles.authBtn} onClick={() => setShowAuthModal(true)}>
+                <LogIn size={14} aria-hidden="true" />
+                Sign In
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <div className={styles.subNavWrap}>
+        <nav className={styles.navPillBar} role="tablist" aria-label="Match centre navigation">
+          <button
+            type="button"
+            className={`${styles.tab} ${!selectedMatchId ? styles.tabActive : ''}`}
+            onClick={() => navigateToMatch(null)}
+          >
+            <LayoutGrid size={14} aria-hidden="true" />
+            All Matches
+          </button>
+
+          {selectedMatchId &&
+            tabs.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === t.key}
+                className={`${styles.tab} ${activeTab === t.key ? styles.tabActive : ''}`}
+                onClick={() => setActiveTab(t.key)}
+              >
+                {t.icon}
+                {t.label}
+              </button>
+            ))}
+        </nav>
+      </div>
+
+      <main className={styles.shell}>
+        {!selectedMatchId ? (
+          <MatchesPage
+            matches={matches}
+            externalFeed={externalFeed}
+            loading={matchesLoading}
+            onSelectMatch={(id) => navigateToMatch(id)}
+            onRefresh={() => {
+              void loadMatchesList();
+              void loadExternalFeed();
+            }}
+          />
+        ) : (
+          <>
+            <div className={styles.matchStrip} aria-label="Switch matches">
+              <button type="button" className={styles.backBtn} onClick={() => navigateToMatch(null)}>
+                <ArrowLeft size={14} aria-hidden="true" />
+                All Matches
+              </button>
+              {matches.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`${styles.matchChip} ${m.id === selectedMatchId ? styles.matchChipActive : ''}`}
+                  onClick={() => navigateToMatch(m.id)}
+                >
+                  {(m.status === 'live' || m.status === 'innings_break') && (
+                    <span className={styles.miniLiveDot} aria-hidden="true" />
+                  )}
+                  <Avatar name={m.teamA.code} imageUrl={m.teamA.logoUrl} size={18} tone="tertiary" />
+                  <span>
+                    {m.teamA.code} vs {m.teamB.code}
+                  </span>
+                  <Avatar name={m.teamB.code} imageUrl={m.teamB.logoUrl} size={18} tone="primary" />
+                  {m.lastSeq > 0 && (
+                    <span>
+                      {m.scoreboard.runs}/{m.scoreboard.wickets}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            {loading && !details ? (
+              <div className={styles.stateCard}>Loading live match data…</div>
+            ) : error && !details ? (
+              <div className={styles.stateCard} role="alert">
+                <p>{error}</p>
+                <button
+                  type="button"
+                  className={styles.authBtn}
+                  onClick={() => void refreshMatch(selectedMatchId)}
+                >
+                  Retry
+                </button>
+              </div>
+            ) : details ? (
+              <>
+                <Scoreboard
+                  details={details}
+                  recentBalls={recentBalls}
+                  wsStatus={wsStatus}
+                  lastSeq={Math.max(lastSeq, details.match.lastSeq)}
+                  isOfflineCached={isOfflineCached}
+                  notificationsEnabled={notificationsEnabled}
+                  celebration={celebration}
+                  onToggleNotifications={() => void handleToggleNotifications()}
+                  onSimulateReconnect={simulateReconnect}
+                />
+
+                <div className={styles.grid}>
+                  <div>
+                    {activeTab === 'commentary' && <BallFeed balls={recentBalls} />}
+                    {activeTab === 'scorecard' && (
+                  <Scorecard details={details} recentBalls={recentBalls} />
+                )}
+                    {activeTab === 'squads' && <SquadsPanel details={details} />}
+                    {activeTab === 'predict' && (
+                      <PredictionsPanel
+                        matchId={selectedMatchId}
+                        currentInnings={details.match.currentInnings}
+                        suggestedOver={Math.min(details.match.oversPerInnings, suggestedOver)}
+                        maxOvers={details.match.oversPerInnings}
+                        token={token}
+                        myPredictions={myPredictions}
+                        leaderboard={leaderboard}
+                        onRequireAuth={() => setShowAuthModal(true)}
+                        onSubmitted={() => void refreshPredictionsAndBoard(selectedMatchId)}
+                      />
+                    )}
+                    {activeTab === 'chat' && (
+                      <ChatPanel
+                        matchId={selectedMatchId}
+                        token={token}
+                        messages={chatMessages}
+                        onRequireAuth={() => setShowAuthModal(true)}
+                      />
+                    )}
+                    {activeTab === 'ask' && <AskMatchPanel matchId={selectedMatchId} />}
+                    {activeTab === 'admin' && user?.role === 'admin' && token && (
+                      <AdminPanel
+                        matchId={selectedMatchId}
+                        currentStatus={details.match.status}
+                        token={token}
+                        onChanged={() => {
+                          void refreshMatch(selectedMatchId);
+                          void loadMatchesList();
+                        }}
+                      />
+                    )}
+                  </div>
+
+                  <aside className={styles.sidebar} aria-label="Match highlights sidebar">
+                    <section className={styles.sideCard}>
+                      <h3 className={styles.sideTitle}>
+                        <Award size={17} color="#781F00" aria-hidden="true" />
+                        Key Performers
+                      </h3>
+                      <div className={styles.sideStat}>
+                        <div>
+                          <div className={styles.sideLabel}>Top Scorer</div>
+                          <div className={styles.sideName}>{topBatter?.name ?? 'TBD'}</div>
+                        </div>
+                        <span className={styles.sideVal}>
+                          {topBatter ? `${topBatter.runs} (${topBatter.balls})` : '—'}
+                        </span>
+                      </div>
+                      <div className={styles.sideStat}>
+                        <div>
+                          <div className={styles.sideLabel}>Best Bowler</div>
+                          <div className={styles.sideName}>{topBowler?.name ?? 'TBD'}</div>
+                        </div>
+                        <span className={styles.sideVal}>
+                          {topBowler ? `${topBowler.wickets}/${topBowler.runsConceded}` : '—'}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className={styles.sideBtn}
+                        onClick={() => setActiveTab('scorecard')}
+                      >
+                        <ClipboardList size={14} aria-hidden="true" />
+                        View Scorecard
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.sideBtn}
+                        onClick={() => setActiveTab('squads')}
+                      >
+                        <Users size={14} aria-hidden="true" />
+                        View Full Squads
+                      </button>
+                    </section>
+
+                    <section className={styles.sideCard}>
+                      <h3 className={styles.sideTitle}>
+                        <Trophy size={17} color="#006D30" aria-hidden="true" />
+                        Top Fans
+                      </h3>
+                      {leaderboard.length === 0 ? (
+                        <p className={styles.emptySmall}>Predict the next over to top the board.</p>
+                      ) : (
+                        leaderboard.slice(0, 5).map((entry) => (
+                          <div key={entry.userId} className={styles.leaderRow}>
+                            <span>
+                              <strong>#{entry.rank}</strong> {entry.name}
+                            </span>
+                            <span className={styles.sideVal}>{entry.points} pts</span>
+                          </div>
+                        ))
+                      )}
+                      <button
+                        type="button"
+                        className={styles.sideBtn}
+                        onClick={() => setActiveTab('predict')}
+                      >
+                        <Target size={14} aria-hidden="true" />
+                        Lock Prediction
+                      </button>
+                    </section>
+
+                    <section className={styles.sideCard}>
+                      <h3 className={styles.sideTitle}>
+                        <Sparkles size={17} color="#004172" aria-hidden="true" />
+                        Match AI
+                      </h3>
+                      <p className={styles.emptySmall}>
+                        Ask grounded questions backed strictly by live MySQL ball-by-ball records.
+                      </p>
+                      <button
+                        type="button"
+                        className={styles.sideBtn}
+                        onClick={() => setActiveTab('ask')}
+                      >
+                        <Sparkles size={14} aria-hidden="true" />
+                        Ask the Match
+                      </button>
+                    </section>
+                  </aside>
+                </div>
+              </>
+            ) : null}
+          </>
+        )}
+      </main>
+
+      <footer className={styles.footer}>
+        Krikbuzz Live · TypeScript · Express · Prisma · MySQL 8.0 · Native WebSockets · Cloudinary
+      </footer>
+
+      {showAuthModal && (
+        <AuthModal
+          onClose={() => setShowAuthModal(false)}
+          onLogin={login}
+          onSignup={signup}
+        />
+      )}
+    </div>
+  );
+}
