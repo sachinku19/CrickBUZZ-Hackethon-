@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Monitor,
   Moon,
+  RefreshCw,
   SlidersHorizontal,
   Sparkles,
   Sun,
@@ -31,7 +32,7 @@ import { AuthModal } from './components/AuthModal.tsx';
 import { Avatar } from './components/Avatar.tsx';
 import { BallFeed } from './components/BallFeed.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
-import { MatchesPage } from './components/MatchesPage.tsx';
+import { MatchesPage, type FormatFilter, type StatusFilter } from './components/MatchesPage.tsx';
 import { PredictionsPanel } from './components/PredictionsPanel.tsx';
 import { Scorecard } from './components/Scorecard.tsx';
 import { Scoreboard, type ScoreboardCelebration } from './components/Scoreboard.tsx';
@@ -83,6 +84,8 @@ export default function App() {
   const [matches, setMatches] = useState<MatchSummary[]>([]);
   const [externalFeed, setExternalFeed] = useState<ExternalFeedResponse | null>(null);
   const [matchesLoading, setMatchesLoading] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [formatFilter, setFormatFilter] = useState<FormatFilter>('ALL');
 
   // Subscribe to the "all" lobby room on the Matches Hub so EVERY live card ticks ball-by-ball;
   // switch to the specific match room for isolated updates & exact replay when inside a match.
@@ -539,29 +542,76 @@ export default function App() {
 
       <div className={styles.subNavWrap}>
         <nav className={styles.navPillBar} role="tablist" aria-label="Match centre navigation">
-          <button
-            type="button"
-            className={`${styles.tab} ${!selectedMatchId ? styles.tabActive : ''}`}
-            onClick={() => navigateToMatch(null)}
-          >
-            <LayoutGrid size={14} aria-hidden="true" />
-            All Matches
-          </button>
+          <div className={styles.navTabsLeft}>
+            <button
+              type="button"
+              className={`${styles.tab} ${!selectedMatchId ? styles.tabActive : ''}`}
+              onClick={() => navigateToMatch(null)}
+            >
+              <LayoutGrid size={14} aria-hidden="true" />
+              All Matches
+            </button>
 
-          {selectedMatchId &&
-            tabs.map((t) => (
+            {selectedMatchId &&
+              tabs.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === t.key}
+                  className={`${styles.tab} ${activeTab === t.key ? styles.tabActive : ''}`}
+                  onClick={() => setActiveTab(t.key)}
+                >
+                  {t.icon}
+                  {t.label}
+                </button>
+              ))}
+          </div>
+
+          {!selectedMatchId && (
+            <div className={styles.navRightFilters}>
+              <div className={styles.pillGroup} role="group" aria-label="Filter by status">
+                {(['all', 'live', 'upcoming', 'completed'] as StatusFilter[]).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className={`${styles.filterBtn} ${statusFilter === s ? styles.filterActive : ''}`}
+                    onClick={() => setStatusFilter(s)}
+                    aria-pressed={statusFilter === s}
+                  >
+                    {s === 'all' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1)}
+                  </button>
+                ))}
+              </div>
+
+              <div className={styles.pillGroup} role="group" aria-label="Filter by format">
+                {(['ALL', 'T20', 'ODI', 'TEST'] as FormatFilter[]).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    className={`${styles.filterBtn} ${formatFilter === f ? styles.filterActive : ''}`}
+                    onClick={() => setFormatFilter(f)}
+                    aria-pressed={formatFilter === f}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
+
               <button
-                key={t.key}
                 type="button"
-                role="tab"
-                aria-selected={activeTab === t.key}
-                className={`${styles.tab} ${activeTab === t.key ? styles.tabActive : ''}`}
-                onClick={() => setActiveTab(t.key)}
+                className={styles.refreshBtn}
+                onClick={() => {
+                  void loadMatchesList();
+                  void loadExternalFeed();
+                }}
+                disabled={matchesLoading}
               >
-                {t.icon}
-                {t.label}
+                <RefreshCw size={12} aria-hidden="true" />
+                Refresh
               </button>
-            ))}
+            </div>
+          )}
         </nav>
       </div>
 
@@ -570,12 +620,9 @@ export default function App() {
           <MatchesPage
             matches={matches}
             externalFeed={externalFeed}
-            loading={matchesLoading}
+            statusFilter={statusFilter}
+            formatFilter={formatFilter}
             onSelectMatch={(id) => navigateToMatch(id)}
-            onRefresh={() => {
-              void loadMatchesList();
-              void loadExternalFeed();
-            }}
           />
         ) : (
           <>

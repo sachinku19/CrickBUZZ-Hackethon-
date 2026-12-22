@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, Globe, RefreshCw } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Globe } from 'lucide-react';
 import type { ExternalFeedResponse, MatchSummary } from '../types/match.ts';
 import { Avatar } from './Avatar.tsx';
 import styles from './MatchesPage.module.css';
 
+export type StatusFilter = 'all' | 'live' | 'upcoming' | 'completed';
+export type FormatFilter = 'ALL' | 'T20' | 'ODI' | 'TEST';
+
 interface MatchesPageProps {
   matches: MatchSummary[];
   externalFeed: ExternalFeedResponse | null;
-  loading: boolean;
+  statusFilter: StatusFilter;
+  formatFilter: FormatFilter;
   onSelectMatch: (matchId: string) => void;
-  onRefresh: () => void;
 }
-
-type StatusFilter = 'all' | 'live' | 'upcoming' | 'completed';
-type FormatFilter = 'ALL' | 'T20' | 'ODI' | 'TEST';
 
 function getTeamInningsScore(match: MatchSummary, teamId: number) {
   const { innings1, innings2 } = match.scoreboard;
@@ -38,12 +38,10 @@ function getTeamInningsScore(match: MatchSummary, teamId: number) {
 export function MatchesPage({
   matches,
   externalFeed,
-  loading,
+  statusFilter,
+  formatFilter,
   onSelectMatch,
-  onRefresh,
 }: MatchesPageProps) {
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [formatFilter, setFormatFilter] = useState<FormatFilter>('ALL');
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -83,51 +81,6 @@ export function MatchesPage({
 
   return (
     <div className={styles.wrapper}>
-      <section className={styles.hero} aria-label="Match centre hub">
-        <div className={styles.heroTop}>
-          <h2>Matches</h2>
-        </div>
-
-        <div className={styles.filtersRow}>
-          <div className={styles.pillGroup} role="group" aria-label="Filter by status">
-            {(['all', 'live', 'upcoming', 'completed'] as StatusFilter[]).map((s) => (
-              <button
-                key={s}
-                type="button"
-                className={`${styles.filterBtn} ${statusFilter === s ? styles.filterActive : ''}`}
-                onClick={() => setStatusFilter(s)}
-                aria-pressed={statusFilter === s}
-              >
-                {s === 'all' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1)}
-              </button>
-            ))}
-          </div>
-
-          <div className={styles.pillGroup} role="group" aria-label="Filter by format">
-            {(['ALL', 'T20', 'ODI', 'TEST'] as FormatFilter[]).map((f) => (
-              <button
-                key={f}
-                type="button"
-                className={`${styles.filterBtn} ${formatFilter === f ? styles.filterActive : ''}`}
-                onClick={() => setFormatFilter(f)}
-                aria-pressed={formatFilter === f}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            className={styles.refreshBtn}
-            onClick={onRefresh}
-            disabled={loading}
-          >
-            <RefreshCw size={12} aria-hidden="true" />
-            Refresh
-          </button>
-        </div>
-      </section>
 
       {filtered.length === 0 ? (
         <div className={styles.empty}>
