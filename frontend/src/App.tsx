@@ -480,12 +480,10 @@ export default function App() {
             >
               <img
                 src="/krikbuzz-logo.png"
-                alt="KrikBuzz logo"
+                alt="KrikBuzz"
                 className={styles.brandLogo}
               />
-              <div>
-                <h1 className={styles.brandTitle}>KrikBuzz</h1>
-              </div>
+              <h1 className="sr-only">KrikBuzz</h1>
             </button>
 
             {featuredLive && (
