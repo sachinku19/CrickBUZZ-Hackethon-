@@ -44,9 +44,9 @@
   --backdrop-overlay: rgba(15, 23, 42, 0.48);
 
   /* Typography */
-  --font-display: "Barlow Condensed", "Segoe UI", system-ui, sans-serif;
-  --font-sans: "Commissioner", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Radii & Shadows */
   --radius-sm: 4px;
@@ -141,6 +141,8 @@ body {
   font-family: var(--font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   min-height: 100vh;
   transition: var(--theme-transition);
 }
