@@ -127,6 +127,9 @@
   overflow-x: auto;
   scroll-behavior: smooth;
   scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  will-change: scroll-position;
   padding: 4px 2px 6px;
   scrollbar-width: none;
 }

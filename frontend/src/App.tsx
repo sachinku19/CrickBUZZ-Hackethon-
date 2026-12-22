@@ -37,6 +37,7 @@ import { PredictionsPanel } from './components/PredictionsPanel.tsx';
 import { Scorecard } from './components/Scorecard.tsx';
 import { Scoreboard, type ScoreboardCelebration } from './components/Scoreboard.tsx';
 import { SquadsPanel } from './components/SquadsPanel.tsx';
+import { useAppleSmoothScroll } from './hooks/useAppleSmoothScroll.ts';
 import { useAuth } from './hooks/useAuth.ts';
 import { useMatchSocket } from './hooks/useMatchSocket.ts';
 import { useTheme } from './hooks/useTheme.ts';
@@ -76,6 +77,7 @@ function readOfflineCache(matchId: string): MatchDetailsResponse | null {
 export default function App() {
   const { token, user, login, signup, logout } = useAuth();
   const { preference, setPreference } = useTheme();
+  useAppleSmoothScroll();
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(() => readMatchIdFromUrl());
   const [activeTab, setActiveTab] = useState<TabKey>('commentary');
   const [showAuthModal, setShowAuthModal] = useState(false);

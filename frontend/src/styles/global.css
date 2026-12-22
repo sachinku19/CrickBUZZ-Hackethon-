@@ -125,6 +125,8 @@ html {
   overflow-y: scroll;
   scrollbar-gutter: stable;
   overflow-x: clip;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
 }
 
 body {
@@ -135,7 +137,6 @@ body {
   background-image:
     radial-gradient(circle at 0% 0%, rgba(0, 130, 84, 0.045), transparent 36%),
     radial-gradient(circle at 100% 0%, rgba(11, 79, 138, 0.045), transparent 38%);
-  background-attachment: fixed;
   color: var(--text-primary);
   font-family: var(--font-sans);
   line-height: 1.5;
@@ -170,6 +171,9 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *,
   *::before,
   *::after {

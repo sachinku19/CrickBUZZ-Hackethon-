@@ -105,8 +105,11 @@
   z-index: 40;
   background: var(--nav-glass);
   backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--outline-variant);
   box-shadow: var(--shadow-xs);
+  transform: translateZ(0);
+  will-change: transform;
   transition: var(--theme-transition);
 }
 
