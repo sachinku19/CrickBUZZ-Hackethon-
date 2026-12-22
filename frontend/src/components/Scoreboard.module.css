@@ -475,8 +475,8 @@
 
 .creaseRow {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 4px;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  margin-top: 8px;
   border-top: 1px solid var(--hairline);
   border-bottom: 1px solid var(--hairline);
 }
@@ -487,83 +487,117 @@
   }
 }
 
-.creaseCard {
-  padding: 11px 14px;
+.creaseSide {
+  padding: 8px 18px 6px 2px;
+  min-width: 0;
   transition: var(--theme-transition);
 }
 
-.creaseCard:first-child {
-  padding-left: 2px;
-}
-
-.creaseCard:last-child {
-  padding-right: 2px;
-}
-
-@media (min-width: 821px) {
-  .creaseCard + .creaseCard {
-    border-left: 1px solid var(--hairline);
-  }
+.creaseSide + .creaseSide {
+  padding: 8px 2px 6px 18px;
+  border-left: 1px solid var(--hairline);
 }
 
 @media (max-width: 820px) {
-  .creaseCard {
-    padding: 10px 2px;
+  .creaseSide {
+    padding: 8px 2px;
   }
-  .creaseCard + .creaseCard {
+  .creaseSide + .creaseSide {
+    padding: 8px 2px;
+    border-left: none;
     border-top: 1px solid var(--hairline);
   }
 }
 
-.creaseTop {
-  display: flex;
+.batterGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px 34px 30px 30px 48px;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 6px;
 }
 
-.creaseLeft {
+.bowlerGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px 36px 30px 50px;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 520px) {
+  .batterGrid {
+    grid-template-columns: minmax(0, 1fr) 28px 28px 24px 24px 42px;
+    gap: 4px;
+  }
+  .bowlerGrid {
+    grid-template-columns: minmax(0, 1fr) 34px 28px 24px 42px;
+    gap: 4px;
+  }
+}
+
+.creaseHead {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--outline);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 0 6px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.numHeader {
+  text-align: right;
+}
+
+.creaseDataRow {
+  padding: 7px 0;
+}
+
+.creaseDataRow + .creaseDataRow {
+  border-top: 1px dashed var(--hairline);
+}
+
+.creasePlayerCell {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   min-width: 0;
 }
 
-.creaseRole {
-  display: block;
-  font-size: 0.66rem;
-  color: var(--outline);
-  font-weight: 500;
-}
-
-.creaseName {
-  font-size: 0.86rem;
-  font-weight: 700;
+.creasePlayerName {
+  font-size: 0.83rem;
+  font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.creaseRight {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  flex-shrink: 0;
-}
-
-.creaseFig {
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
+.creasePlayerActive {
   font-weight: 700;
-  color: var(--text-primary);
 }
 
-.creaseSub {
-  margin-top: 2px;
+.activeStar {
+  color: var(--primary);
+  font-weight: 800;
+  margin-left: 2px;
+}
+
+.creaseNum {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.creaseNumBold {
+  font-weight: 700;
+}
+
+.creaseMuted {
   color: var(--outline);
+  font-weight: 500;
 }
 
 .recentStrip {

@@ -113,6 +113,35 @@ export function Scoreboard({
     ? activeInn.bowlerStats.find((b) => b.playerId === latestBall.bowler.id)
     : null;
 
+  const recentInningsDesc = recentBalls.filter(
+    (b) => b.innings === match.currentInnings
+  );
+  const prevOverBall = latestBall
+    ? recentInningsDesc.find(
+        (b) => b.over < latestBall.over && b.bowler.id !== latestBall.bowler.id
+      ) ?? recentInningsDesc.find((b) => b.bowler.id !== latestBall.bowler.id)
+    : undefined;
+  const fallbackPrevStat =
+    latestBall && !prevOverBall
+      ? activeInn.bowlerStats.find((b) => b.playerId !== latestBall.bowler.id) ?? null
+      : null;
+  const prevBowlerStat = prevOverBall
+    ? activeInn.bowlerStats.find((b) => b.playerId === prevOverBall.bowler.id) ?? null
+    : fallbackPrevStat;
+  const prevBowler = prevOverBall
+    ? {
+        id: prevOverBall.bowler.id,
+        name: prevOverBall.bowler.name,
+        imageUrl: prevOverBall.bowler.imageUrl,
+      }
+    : fallbackPrevStat
+      ? {
+          id: fallbackPrevStat.playerId,
+          name: fallbackPrevStat.name,
+          imageUrl: fallbackPrevStat.imageUrl,
+        }
+      : null;
+
   const partnership = computeCurrentPartnership(recentBalls, match.currentInnings);
 
   const isLive = match.status === 'live' || match.status === 'innings_break';
@@ -385,148 +414,202 @@ export function Scoreboard({
           )}
 
           {latestBall && (
-            <div className={styles.creaseRow} aria-label="Players currently on the field">
-              <div className={styles.creaseCard}>
-                <div className={styles.creaseTop}>
-                  <div className={styles.creaseLeft}>
+            <div className={styles.creaseRow} aria-label="Batters and bowlers on the field">
+              {/* Left: Two current batters (2 rows) */}
+              <div className={styles.creaseSide}>
+                <div className={`${styles.batterGrid} ${styles.creaseHead}`}>
+                  <span>Batter</span>
+                  <span className={styles.numHeader}>R</span>
+                  <span className={styles.numHeader}>B</span>
+                  <span className={styles.numHeader}>4s</span>
+                  <span className={styles.numHeader}>6s</span>
+                  <span className={styles.numHeader}>SR</span>
+                </div>
+
+                <div className={`${styles.batterGrid} ${styles.creaseDataRow}`}>
+                  <div className={styles.creasePlayerCell}>
                     <Avatar
                       name={latestBall.striker.name}
                       imageUrl={latestBall.striker.imageUrl}
-                      size={32}
+                      size={24}
                       tone="tertiary"
                     />
-                    <div>
-                      <span className={styles.creaseRole}>Striker</span>
-                      <div key={latestBall.striker.id} className={`${styles.creaseName} ${styles.smoothGlide}`}>
-                        {latestBall.striker.name}
-                      </div>
-                    </div>
-                  </div>
-                  <div className={styles.creaseRight}>
-                    <span className={styles.creaseFig}>
-                      <AnimatedNumber
-                        value={strikerStat?.runs ?? 0}
-                        resetKey={`${match.id}-${latestBall.striker.id}`}
-                      />
-                      * (
-                      <AnimatedNumber
-                        value={strikerStat?.balls ?? 0}
-                        resetKey={`${match.id}-${latestBall.striker.id}`}
-                      />
-                      b)
-                    </span>
-                    <span className={styles.creaseSub}>
-                      4s:{' '}
-                      <AnimatedNumber
-                        value={strikerStat?.fours ?? 0}
-                        resetKey={`${match.id}-${latestBall.striker.id}`}
-                      />{' '}
-                      · 6s:{' '}
-                      <AnimatedNumber
-                        value={strikerStat?.sixes ?? 0}
-                        resetKey={`${match.id}-${latestBall.striker.id}`}
-                      />{' '}
-                      · SR:{' '}
-                      <AnimatedNumber
-                        value={strikerStat?.strikeRate ?? 0}
-                        decimals={1}
-                        resetKey={`${match.id}-${latestBall.striker.id}`}
-                      />
+                    <span
+                      key={latestBall.striker.id}
+                      className={`${styles.creasePlayerName} ${styles.creasePlayerActive} ${styles.smoothGlide}`}
+                    >
+                      {latestBall.striker.name}
+                      <span className={styles.activeStar} aria-label="On strike">*</span>
                     </span>
                   </div>
+                  <span className={`${styles.creaseNum} ${styles.creaseNumBold}`}>
+                    <AnimatedNumber
+                      value={strikerStat?.runs ?? 0}
+                      resetKey={`${match.id}-${latestBall.striker.id}`}
+                    />
+                  </span>
+                  <span className={styles.creaseNum}>
+                    <AnimatedNumber
+                      value={strikerStat?.balls ?? 0}
+                      resetKey={`${match.id}-${latestBall.striker.id}`}
+                    />
+                  </span>
+                  <span className={`${styles.creaseNum} ${styles.creaseMuted}`}>
+                    <AnimatedNumber
+                      value={strikerStat?.fours ?? 0}
+                      resetKey={`${match.id}-${latestBall.striker.id}`}
+                    />
+                  </span>
+                  <span className={`${styles.creaseNum} ${styles.creaseMuted}`}>
+                    <AnimatedNumber
+                      value={strikerStat?.sixes ?? 0}
+                      resetKey={`${match.id}-${latestBall.striker.id}`}
+                    />
+                  </span>
+                  <span className={`${styles.creaseNum} ${styles.creaseMuted}`}>
+                    <AnimatedNumber
+                      value={strikerStat?.strikeRate ?? 0}
+                      decimals={1}
+                      resetKey={`${match.id}-${latestBall.striker.id}`}
+                    />
+                  </span>
                 </div>
-              </div>
 
-              <div className={styles.creaseCard}>
-                <div className={styles.creaseTop}>
-                  <div className={styles.creaseLeft}>
+                <div className={`${styles.batterGrid} ${styles.creaseDataRow}`}>
+                  <div className={styles.creasePlayerCell}>
                     <Avatar
                       name={latestBall.nonStriker.name}
                       imageUrl={latestBall.nonStriker.imageUrl}
-                      size={32}
+                      size={24}
                       tone="tertiary"
                     />
-                    <div>
-                      <span className={styles.creaseRole}>Non-Striker</span>
-                      <div key={latestBall.nonStriker.id} className={`${styles.creaseName} ${styles.smoothGlide}`}>
-                        {latestBall.nonStriker.name}
-                      </div>
-                    </div>
-                  </div>
-                  <div className={styles.creaseRight}>
-                    <span className={styles.creaseFig}>
-                      <AnimatedNumber
-                        value={nonStrikerStat?.runs ?? 0}
-                        resetKey={`${match.id}-${latestBall.nonStriker.id}`}
-                      />{' '}
-                      (
-                      <AnimatedNumber
-                        value={nonStrikerStat?.balls ?? 0}
-                        resetKey={`${match.id}-${latestBall.nonStriker.id}`}
-                      />
-                      b)
-                    </span>
-                    <span className={styles.creaseSub}>
-                      4s:{' '}
-                      <AnimatedNumber
-                        value={nonStrikerStat?.fours ?? 0}
-                        resetKey={`${match.id}-${latestBall.nonStriker.id}`}
-                      />{' '}
-                      · 6s:{' '}
-                      <AnimatedNumber
-                        value={nonStrikerStat?.sixes ?? 0}
-                        resetKey={`${match.id}-${latestBall.nonStriker.id}`}
-                      />{' '}
-                      · SR:{' '}
-                      <AnimatedNumber
-                        value={nonStrikerStat?.strikeRate ?? 0}
-                        decimals={1}
-                        resetKey={`${match.id}-${latestBall.nonStriker.id}`}
-                      />
+                    <span
+                      key={latestBall.nonStriker.id}
+                      className={`${styles.creasePlayerName} ${styles.smoothGlide}`}
+                    >
+                      {latestBall.nonStriker.name}
                     </span>
                   </div>
+                  <span className={`${styles.creaseNum} ${styles.creaseNumBold}`}>
+                    <AnimatedNumber
+                      value={nonStrikerStat?.runs ?? 0}
+                      resetKey={`${match.id}-${latestBall.nonStriker.id}`}
+                    />
+                  </span>
+                  <span className={styles.creaseNum}>
+                    <AnimatedNumber
+                      value={nonStrikerStat?.balls ?? 0}
+                      resetKey={`${match.id}-${latestBall.nonStriker.id}`}
+                    />
+                  </span>
+                  <span className={`${styles.creaseNum} ${styles.creaseMuted}`}>
+                    <AnimatedNumber
+                      value={nonStrikerStat?.fours ?? 0}
+                      resetKey={`${match.id}-${latestBall.nonStriker.id}`}
+                    />
+                  </span>
+                  <span className={`${styles.creaseNum} ${styles.creaseMuted}`}>
+                    <AnimatedNumber
+                      value={nonStrikerStat?.sixes ?? 0}
+                      resetKey={`${match.id}-${latestBall.nonStriker.id}`}
+                    />
+                  </span>
+                  <span className={`${styles.creaseNum} ${styles.creaseMuted}`}>
+                    <AnimatedNumber
+                      value={nonStrikerStat?.strikeRate ?? 0}
+                      decimals={1}
+                      resetKey={`${match.id}-${latestBall.nonStriker.id}`}
+                    />
+                  </span>
                 </div>
               </div>
 
-              <div className={styles.creaseCard}>
-                <div className={styles.creaseTop}>
-                  <div className={styles.creaseLeft}>
+              {/* Right: Current bowler + previous over bowler (2 rows) */}
+              <div className={styles.creaseSide}>
+                <div className={`${styles.bowlerGrid} ${styles.creaseHead}`}>
+                  <span>Bowler</span>
+                  <span className={styles.numHeader}>O</span>
+                  <span className={styles.numHeader}>R</span>
+                  <span className={styles.numHeader}>W</span>
+                  <span className={styles.numHeader}>ECO</span>
+                </div>
+
+                <div className={`${styles.bowlerGrid} ${styles.creaseDataRow}`}>
+                  <div className={styles.creasePlayerCell}>
                     <Avatar
                       name={latestBall.bowler.name}
                       imageUrl={latestBall.bowler.imageUrl}
-                      size={32}
+                      size={24}
                       tone="primary"
                     />
-                    <div>
-                      <span className={styles.creaseRole}>Bowler</span>
-                      <div key={latestBall.bowler.id} className={`${styles.creaseName} ${styles.smoothGlide}`}>
-                        {latestBall.bowler.name}
-                      </div>
-                    </div>
-                  </div>
-                  <div className={styles.creaseRight}>
-                    <span className={styles.creaseFig}>
-                      <AnimatedNumber
-                        value={bowlerStat?.wickets ?? 0}
-                        resetKey={`${match.id}-${latestBall.bowler.id}`}
-                      />
-                      /
-                      <AnimatedNumber
-                        value={bowlerStat?.runsConceded ?? 0}
-                        resetKey={`${match.id}-${latestBall.bowler.id}`}
-                      />{' '}
-                      ({bowlerStat?.overs ?? '0.0'} ov)
-                    </span>
-                    <span className={styles.creaseSub}>
-                      Econ:{' '}
-                      <AnimatedNumber
-                        value={bowlerStat?.economy ?? 0}
-                        decimals={2}
-                        resetKey={`${match.id}-${latestBall.bowler.id}`}
-                      />
+                    <span
+                      key={latestBall.bowler.id}
+                      className={`${styles.creasePlayerName} ${styles.creasePlayerActive} ${styles.smoothGlide}`}
+                    >
+                      {latestBall.bowler.name}
+                      <span className={styles.activeStar} aria-label="Currently bowling">*</span>
                     </span>
                   </div>
+                  <span className={styles.creaseNum}>{bowlerStat?.overs ?? '0.0'}</span>
+                  <span className={styles.creaseNum}>
+                    <AnimatedNumber
+                      value={bowlerStat?.runsConceded ?? 0}
+                      resetKey={`${match.id}-${latestBall.bowler.id}`}
+                    />
+                  </span>
+                  <span className={`${styles.creaseNum} ${styles.creaseNumBold}`}>
+                    <AnimatedNumber
+                      value={bowlerStat?.wickets ?? 0}
+                      resetKey={`${match.id}-${latestBall.bowler.id}`}
+                    />
+                  </span>
+                  <span className={`${styles.creaseNum} ${styles.creaseMuted}`}>
+                    <AnimatedNumber
+                      value={bowlerStat?.economy ?? 0}
+                      decimals={2}
+                      resetKey={`${match.id}-${latestBall.bowler.id}`}
+                    />
+                  </span>
                 </div>
+
+                {prevBowler && (
+                  <div className={`${styles.bowlerGrid} ${styles.creaseDataRow}`}>
+                    <div className={styles.creasePlayerCell}>
+                      <Avatar
+                        name={prevBowler.name}
+                        imageUrl={prevBowler.imageUrl}
+                        size={24}
+                        tone="primary"
+                      />
+                      <span
+                        key={prevBowler.id}
+                        className={`${styles.creasePlayerName} ${styles.smoothGlide}`}
+                      >
+                        {prevBowler.name}
+                      </span>
+                    </div>
+                    <span className={styles.creaseNum}>{prevBowlerStat?.overs ?? '0.0'}</span>
+                    <span className={styles.creaseNum}>
+                      <AnimatedNumber
+                        value={prevBowlerStat?.runsConceded ?? 0}
+                        resetKey={`${match.id}-${prevBowler.id}`}
+                      />
+                    </span>
+                    <span className={`${styles.creaseNum} ${styles.creaseNumBold}`}>
+                      <AnimatedNumber
+                        value={prevBowlerStat?.wickets ?? 0}
+                        resetKey={`${match.id}-${prevBowler.id}`}
+                      />
+                    </span>
+                    <span className={`${styles.creaseNum} ${styles.creaseMuted}`}>
+                      <AnimatedNumber
+                        value={prevBowlerStat?.economy ?? 0}
+                        decimals={2}
+                        resetKey={`${match.id}-${prevBowler.id}`}
+                      />
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           )}
