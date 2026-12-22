@@ -78,7 +78,7 @@ export function MatchesPage({
   function scrollCarousel(direction: -1 | 1) {
     const el = trackRef.current;
     if (!el) return;
-    el.scrollBy({ left: direction * 336, behavior: 'smooth' });
+    el.scrollBy({ left: direction * 400, behavior: 'smooth' });
   }
 
   return (
@@ -280,27 +280,25 @@ export function MatchesPage({
                       </div>
                     </>
                   ) : (
-                    <>
+                    <div className={styles.cardActions}>
                       {m.scoreboard.resultText ? (
                         <div className={styles.resultPill}>{m.scoreboard.resultText}</div>
                       ) : (
-                        <div className={styles.liveInfoBar}>
-                          <span>{hasScore ? `Seq #${m.lastSeq}` : 'Ready to start'}</span>
-                        </div>
+                        <span className={styles.liveRate}>
+                          {hasScore ? `Seq #${m.lastSeq}` : 'Ready to start'}
+                        </span>
                       )}
-                      <div className={styles.cardActions}>
-                        <button
-                          type="button"
-                          className={styles.linkAction}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onSelectMatch(m.id);
-                          }}
-                        >
-                          Open Match <ArrowRight size={13} aria-hidden="true" />
-                        </button>
-                      </div>
-                    </>
+                      <button
+                        type="button"
+                        className={styles.linkAction}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectMatch(m.id);
+                        }}
+                      >
+                        Open Match <ArrowRight size={13} aria-hidden="true" />
+                      </button>
+                    </div>
                   )}
                 </article>
               );

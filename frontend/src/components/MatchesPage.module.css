@@ -187,24 +187,24 @@
   background: var(--surface-card);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-lg);
-  padding: 15px 16px;
+  padding: 11px 14px;
   box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
   cursor: pointer;
   text-align: left;
   transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.26s ease;
 }
 
 .carouselCard {
-  flex: 0 0 322px;
+  flex: 0 0 385px;
   scroll-snap-align: start;
 }
 
 @media (max-width: 600px) {
   .carouselCard {
-    flex: 0 0 284px;
+    flex: 0 0 300px;
   }
 }
 
@@ -233,24 +233,24 @@
 
 .formatBadge {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.65rem;
   font-weight: 600;
   color: var(--on-tertiary-container);
   background: var(--tertiary-container);
-  padding: 3px 9px;
+  padding: 2px 8px;
   border-radius: var(--radius-pill);
 }
 
 .livePill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  padding: 4px 10px;
+  padding: 2px 9px;
   border-radius: var(--radius-pill);
   background: #ef4444;
   color: #ffffff;
@@ -272,10 +272,10 @@
 
 .statusPill {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   font-weight: 600;
   text-transform: uppercase;
-  padding: 3px 9px;
+  padding: 2px 8px;
   border-radius: var(--radius-pill);
   background: var(--surface-container);
   color: var(--outline);
@@ -284,7 +284,7 @@
 .cardTitle {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.16rem;
+  font-size: 1.08rem;
   font-weight: 700;
   line-height: 1.1;
   color: var(--text-primary);
@@ -296,7 +296,7 @@
 .teamsBlock {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 5px;
 }
 
 .teamRow {
@@ -311,13 +311,13 @@
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   color: var(--text-primary);
 }
 
 .scoreText {
   font-family: var(--font-display);
-  font-size: 1.28rem;
+  font-size: 1.18rem;
   font-weight: 800;
   color: var(--inverse-surface);
   font-variant-numeric: tabular-nums;
@@ -325,7 +325,7 @@
 
 .overText {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.69rem;
   color: var(--outline);
   margin-left: 5px;
 }
@@ -336,18 +336,18 @@
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  padding: 7px 10px;
+  padding: 5px 9px;
   border-radius: var(--radius-sm);
   background: var(--surface);
   border: 1px solid var(--outline-variant);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: var(--text-primary);
 }
 
 .liveRate {
   font-family: var(--font-mono);
-  font-size: 0.69rem;
+  font-size: 0.68rem;
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -356,12 +356,12 @@
   display: inline-flex;
   align-items: center;
   width: fit-content;
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: var(--radius-sm);
   background: var(--secondary-container);
   color: var(--on-secondary-container);
   border: 1px solid rgba(0, 130, 84, 0.22);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 700;
 }
 
@@ -378,12 +378,12 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 10px;
+  padding: 5px 10px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--outline-variant);
   background: var(--surface-card);
   color: var(--text-primary);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
   transition: var(--theme-transition);
@@ -399,12 +399,12 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 12px;
+  padding: 5px 11px;
   border-radius: var(--radius-sm);
   border: none;
   background: var(--primary);
   color: #ffffff;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.16s ease;
