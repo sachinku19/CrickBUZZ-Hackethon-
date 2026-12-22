@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, ChevronDown, Clock, Newspaper } from 'lucide-react';
 import type { CricketNewsItem } from '../types/match.ts';
 import { Avatar } from './Avatar.tsx';
+import { CricketLoader } from './CricketLoader.tsx';
 import styles from './NewsSection.module.css';
 
 interface NewsSectionProps {
@@ -131,7 +132,9 @@ export function NewsSection({ articles, loading, onOpenArticle }: NewsSectionPro
       </div>
 
       {loading && articles.length === 0 ? (
-        <div className={styles.empty}>Loading latest cricket stories…</div>
+        <div className={styles.empty}>
+          <CricketLoader label="Loading latest cricket stories…" compact />
+        </div>
       ) : filtered.length === 0 ? (
         <div className={styles.empty}>No news stories match this filter.</div>
       ) : (

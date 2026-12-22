@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { TrendingUp } from 'lucide-react';
 import { useMatchBalls } from '../hooks/useMatchBalls.ts';
 import type { BallEvent, MatchDetailsResponse } from '../types/match.ts';
+import { CricketLoader } from './CricketLoader.tsx';
 import styles from './ChaseGraph.module.css';
 
 interface ChaseGraphProps {
@@ -237,7 +238,11 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
 
       {!hasInn1 && !hasInn2 ? (
         <div className={styles.emptyState}>
-          {loading ? 'Loading ball-by-ball progression…' : 'Chase graph will appear once deliveries are bowled.'}
+          {loading ? (
+            <CricketLoader label="Loading ball-by-ball progression…" compact />
+          ) : (
+            'Chase graph will appear once deliveries are bowled.'
+          )}
         </div>
       ) : (
         <>

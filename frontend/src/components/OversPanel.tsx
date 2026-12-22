@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useMatchBalls } from '../hooks/useMatchBalls.ts';
 import type { BallEvent, MatchDetailsResponse } from '../types/match.ts';
 import { Avatar } from './Avatar.tsx';
+import { CricketLoader } from './CricketLoader.tsx';
 import styles from './OversPanel.module.css';
 
 interface OversPanelProps {
@@ -180,11 +181,13 @@ export function OversPanel({ details, recentBalls }: OversPanelProps) {
       <section className={styles.card} aria-label="Over-by-over summary">
         {oversList.length === 0 ? (
           <div className={styles.emptyState}>
-            {loading
-              ? 'Loading over-by-over history…'
-              : selectedInnings === 2 && !inn2Started
-                ? `${inn2Team.name} have not started batting yet.`
-                : 'No overs bowled in this innings yet.'}
+            {loading ? (
+              <CricketLoader label="Loading over-by-over history…" compact />
+            ) : selectedInnings === 2 && !inn2Started ? (
+              `${inn2Team.name} have not started batting yet.`
+            ) : (
+              'No overs bowled in this innings yet.'
+            )}
           </div>
         ) : (
           oversList.map((ov) => (

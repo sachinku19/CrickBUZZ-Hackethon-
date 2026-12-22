@@ -37,6 +37,7 @@ import { Avatar } from './components/Avatar.tsx';
 import { BallFeed } from './components/BallFeed.tsx';
 import { ChaseGraph } from './components/ChaseGraph.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
+import { CricketLoader } from './components/CricketLoader.tsx';
 import { MatchesPage, type FormatFilter, type StatusFilter } from './components/MatchesPage.tsx';
 import { NewsArticlePage } from './components/NewsArticlePage.tsx';
 import { OversPanel } from './components/OversPanel.tsx';
@@ -718,7 +719,11 @@ export default function App() {
             if (!activeArticle) {
               return (
                 <div className={styles.stateCard}>
-                  {newsLoading ? 'Loading cricket article…' : 'Article not found.'}
+                  {newsLoading ? (
+                    <CricketLoader label="Loading cricket article…" />
+                  ) : (
+                    'Article not found.'
+                  )}
                 </div>
               );
             }
@@ -735,6 +740,7 @@ export default function App() {
         ) : !selectedMatchId ? (
           <MatchesPage
             matches={matches}
+            matchesLoading={matchesLoading}
             externalFeed={externalFeed}
             newsArticles={newsArticles}
             newsLoading={newsLoading}
@@ -746,7 +752,9 @@ export default function App() {
         ) : (
           <>
             {loading && !details ? (
-              <div className={styles.stateCard}>Loading live match data…</div>
+              <div className={styles.stateCard}>
+                <CricketLoader label="Loading live match data…" />
+              </div>
             ) : error && !details ? (
               <div className={styles.stateCard} role="alert">
                 <p>{error}</p>

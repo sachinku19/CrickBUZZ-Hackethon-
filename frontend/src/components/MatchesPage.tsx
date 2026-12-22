@@ -3,6 +3,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, Globe } from 'lucide-react';
 import type { CricketNewsItem, ExternalFeedResponse, MatchSummary } from '../types/match.ts';
 import { AnimatedNumber } from './AnimatedNumber.tsx';
 import { Avatar } from './Avatar.tsx';
+import { CricketLoader } from './CricketLoader.tsx';
 import { NewsSection } from './NewsSection.tsx';
 import styles from './MatchesPage.module.css';
 
@@ -11,6 +12,7 @@ export type FormatFilter = 'ALL' | 'T20' | 'ODI' | 'TEST';
 
 interface MatchesPageProps {
   matches: MatchSummary[];
+  matchesLoading?: boolean;
   externalFeed: ExternalFeedResponse | null;
   newsArticles: CricketNewsItem[];
   newsLoading: boolean;
@@ -42,6 +44,7 @@ function getTeamInningsScore(match: MatchSummary, teamId: number) {
 
 export function MatchesPage({
   matches,
+  matchesLoading = false,
   externalFeed,
   newsArticles,
   newsLoading,
@@ -90,7 +93,11 @@ export function MatchesPage({
   return (
     <div className={styles.wrapper}>
 
-      {filtered.length === 0 ? (
+      {matchesLoading && matches.length === 0 ? (
+        <div className={styles.empty}>
+          <CricketLoader label="Loading live matches…" />
+        </div>
+      ) : filtered.length === 0 ? (
         <div className={styles.empty}>
           No matches match your current filters. Try selecting &ldquo;All&rdquo;.
         </div>
