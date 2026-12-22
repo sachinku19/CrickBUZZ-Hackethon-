@@ -264,7 +264,7 @@
 }
 
 .eventPillSix {
-  background: var(--primary);
+  background: var(--six-ink);
   color: #ffffff;
 }
 
@@ -348,7 +348,7 @@
 }
 
 .cubeSix {
-  background: linear-gradient(145deg, #009c46, #006d30);
+  background: linear-gradient(145deg, #3f42b5, #23257a);
 }
 
 .cubeWicket {
@@ -369,7 +369,7 @@
 }
 
 .wordFour { color: var(--tertiary); }
-.wordSix { color: var(--secondary); }
+.wordSix { color: var(--six-ink-text); }
 .wordWicket { color: var(--error); }
 
 .eventSub {
@@ -391,7 +391,7 @@
 }
 
 .ringFour { border-color: rgba(11, 83, 148, 0.45); }
-.ringSix { border-color: rgba(0, 130, 84, 0.5); }
+.ringSix { border-color: rgba(43, 45, 148, 0.5); }
 .ringWicket { border-color: rgba(201, 42, 42, 0.5); }
 
 @keyframes ringExpand {
@@ -684,9 +684,9 @@
 }
 
 .pillSix {
-  background: var(--primary);
+  background: var(--six-ink);
   color: #ffffff;
-  border: 1px solid var(--primary);
+  border: 1px solid var(--six-ink);
 }
 
 .pillWicket {
