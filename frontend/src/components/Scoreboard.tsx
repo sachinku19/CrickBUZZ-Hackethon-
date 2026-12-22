@@ -3,7 +3,6 @@ import {
   Bell,
   BellOff,
   RefreshCw,
-  Trophy,
   WifiOff,
 } from 'lucide-react';
 import type { BallEvent, MatchDetailsResponse } from '../types/match.ts';
@@ -372,7 +371,7 @@ export function Scoreboard({
           </div>
 
           {scoreboard.resultText && (
-            <div
+            <p
               className={`${styles.resultBanner} ${
                 match.status === 'completed' || /won by|tied/i.test(scoreboard.resultText)
                   ? styles.resultBannerWon
@@ -381,9 +380,8 @@ export function Scoreboard({
               role="status"
               aria-live="polite"
             >
-              <Trophy size={15} aria-hidden="true" />
-              <span>{scoreboard.resultText}</span>
-            </div>
+              {scoreboard.resultText}
+            </p>
           )}
 
           {latestBall && (
