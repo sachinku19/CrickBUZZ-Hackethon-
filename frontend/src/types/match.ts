@@ -244,3 +244,29 @@ export interface ExternalFeedResponse {
   matches: ExternalCricketMatch[];
   message?: string;
 }
+
+export interface CricketNewsItem {
+  id: string;
+  category: 'MATCH REPORT' | 'PLAYER SPOTLIGHT' | 'TEAM BRIEF';
+  subjectType: 'team' | 'player';
+  team: {
+    id: number;
+    code: string;
+    name: string;
+    logoUrl: string | null;
+  };
+  player: {
+    id: number;
+    name: string;
+    role: string;
+    jerseyNumber: number | null;
+    imageUrl: string | null;
+  } | null;
+  headline: string;
+  summary: string;
+  body: string[];
+  highlights: string[];
+  readTime: string;
+  publishedAt: string;
+  matchId: string | null;
+}

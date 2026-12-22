@@ -3,6 +3,7 @@ import { askMatchController } from '../controllers/ask.controller.js';
 import { listChatController, postChatController } from '../controllers/chat.controller.js';
 import {
   getBallsController,
+  getCricketNewsController,
   getExternalMatchesController,
   getMatchController,
   listMatchesController,
@@ -33,6 +34,9 @@ router.get('/', asyncHandler(listMatchesController));
 // Optional free external cricket feed (cricketdata.org via CRICKET_DATA_API_KEY)
 // Declared BEFORE /:id so Express doesn't treat "external" as a matchId.
 router.get('/external/live', asyncHandler(getExternalMatchesController));
+
+// Grounded cricket news & player/team spotlights backed by MySQL data
+router.get('/news', asyncHandler(getCricketNewsController));
 
 // Detailed match view with scoreboard + batter/bowler stats
 router.get(

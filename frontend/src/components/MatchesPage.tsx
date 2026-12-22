@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Globe } from 'lucide-react';
-import type { ExternalFeedResponse, MatchSummary } from '../types/match.ts';
+import type { CricketNewsItem, ExternalFeedResponse, MatchSummary } from '../types/match.ts';
 import { Avatar } from './Avatar.tsx';
+import { NewsSection } from './NewsSection.tsx';
 import styles from './MatchesPage.module.css';
 
 export type StatusFilter = 'all' | 'live' | 'upcoming' | 'completed';
@@ -10,9 +11,12 @@ export type FormatFilter = 'ALL' | 'T20' | 'ODI' | 'TEST';
 interface MatchesPageProps {
   matches: MatchSummary[];
   externalFeed: ExternalFeedResponse | null;
+  newsArticles: CricketNewsItem[];
+  newsLoading: boolean;
   statusFilter: StatusFilter;
   formatFilter: FormatFilter;
   onSelectMatch: (matchId: string) => void;
+  onOpenArticle: (articleId: string) => void;
 }
 
 function getTeamInningsScore(match: MatchSummary, teamId: number) {
@@ -38,9 +42,12 @@ function getTeamInningsScore(match: MatchSummary, teamId: number) {
 export function MatchesPage({
   matches,
   externalFeed,
+  newsArticles,
+  newsLoading,
   statusFilter,
   formatFilter,
   onSelectMatch,
+  onOpenArticle,
 }: MatchesPageProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -270,6 +277,12 @@ export function MatchesPage({
           )}
         </section>
       )}
+
+      <NewsSection
+        articles={newsArticles}
+        loading={newsLoading}
+        onOpenArticle={onOpenArticle}
+      />
 
       <section className={styles.sectionCard} aria-label="Real-world live cricket feed">
         <h3 className={styles.sectionTitle}>

@@ -3,6 +3,7 @@ import type {
   BallEvent,
   BlockedChatItem,
   ChatMessageItem,
+  CricketNewsItem,
   ExternalFeedResponse,
   LeaderboardEntry,
   MatchDetailsResponse,
@@ -88,6 +89,10 @@ export function fetchMatches(): Promise<{ matches: MatchSummary[] }> {
 
 export function fetchExternalMatches(): Promise<ExternalFeedResponse> {
   return apiRequest<ExternalFeedResponse>('/api/matches/external/live');
+}
+
+export function fetchCricketNews(): Promise<{ articles: CricketNewsItem[] }> {
+  return apiRequest<{ articles: CricketNewsItem[] }>('/api/matches/news');
 }
 
 export function fetchMatchDetails(matchId: string): Promise<MatchDetailsResponse> {

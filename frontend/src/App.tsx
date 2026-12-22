@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Monitor,
   Moon,
+  Newspaper,
   RefreshCw,
   SlidersHorizontal,
   Sparkles,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 import {
   fetchChat,
+  fetchCricketNews,
   fetchExternalMatches,
   fetchLeaderboard,
   fetchMatchDetails,
@@ -33,6 +35,7 @@ import { Avatar } from './components/Avatar.tsx';
 import { BallFeed } from './components/BallFeed.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
 import { MatchesPage, type FormatFilter, type StatusFilter } from './components/MatchesPage.tsx';
+import { NewsArticlePage } from './components/NewsArticlePage.tsx';
 import { PredictionsPanel } from './components/PredictionsPanel.tsx';
 import { Scorecard } from './components/Scorecard.tsx';
 import { Scoreboard, type ScoreboardCelebration } from './components/Scoreboard.tsx';
@@ -44,6 +47,7 @@ import { useTheme } from './hooks/useTheme.ts';
 import type {
   BallEvent,
   ChatMessageItem,
+  CricketNewsItem,
   ExternalFeedResponse,
   LeaderboardEntry,
   MatchDetailsResponse,
@@ -58,6 +62,12 @@ type TabKey = 'commentary' | 'scorecard' | 'squads' | 'predict' | 'chat' | 'ask'
 function readMatchIdFromUrl(): string | null {
   const params = new URLSearchParams(window.location.search);
   const value = params.get('match')?.trim();
+  return value || null;
+}
+
+function readNewsIdFromUrl(): string | null {
+  const params = new URLSearchParams(window.location.search);
+  const value = params.get('news')?.trim();
   return value || null;
 }
 
@@ -79,13 +89,16 @@ export default function App() {
   const { preference, setPreference } = useTheme();
   useAppleSmoothScroll();
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(() => readMatchIdFromUrl());
+  const [selectedNewsId, setSelectedNewsId] = useState<string | null>(() => readNewsIdFromUrl());
   const [activeTab, setActiveTab] = useState<TabKey>('commentary');
   const [showAuthModal, setShowAuthModal] = useState(false);
 
-  // Matches Hub State
+  // Matches Hub & News State
   const [matches, setMatches] = useState<MatchSummary[]>([]);
   const [externalFeed, setExternalFeed] = useState<ExternalFeedResponse | null>(null);
   const [matchesLoading, setMatchesLoading] = useState(false);
+  const [newsArticles, setNewsArticles] = useState<CricketNewsItem[]>([]);
+  const [newsLoading, setNewsLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [formatFilter, setFormatFilter] = useState<FormatFilter>('ALL');
 
@@ -124,20 +137,42 @@ export default function App() {
 
   const navigateToMatch = useCallback((matchId: string | null) => {
     const url = new URL(window.location.href);
+    url.searchParams.delete('news');
     if (matchId) {
       url.searchParams.set('match', matchId);
     } else {
       url.searchParams.delete('match');
     }
     window.history.pushState({}, '', url.toString());
+    setSelectedNewsId(null);
     setSelectedMatchId(matchId);
     setActiveTab('commentary');
     setCelebration(null);
     setError(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const navigateToNews = useCallback((articleId: string | null) => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('match');
+    if (articleId) {
+      url.searchParams.set('news', articleId);
+    } else {
+      url.searchParams.delete('news');
+    }
+    window.history.pushState({}, '', url.toString());
+    setSelectedMatchId(null);
+    setSelectedNewsId(articleId);
+    setCelebration(null);
+    setError(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   useEffect(() => {
-    const onPopState = () => setSelectedMatchId(readMatchIdFromUrl());
+    const onPopState = () => {
+      setSelectedMatchId(readMatchIdFromUrl());
+      setSelectedNewsId(readNewsIdFromUrl());
+    };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -163,15 +198,29 @@ export default function App() {
     }
   }, []);
 
+  const loadCricketNews = useCallback(async () => {
+    setNewsLoading(true);
+    try {
+      const res = await fetchCricketNews();
+      setNewsArticles(res.articles);
+    } catch {
+      // Non-fatal
+    } finally {
+      setNewsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     void loadMatchesList();
     void loadExternalFeed();
+    void loadCricketNews();
     // WebSocket keeps the live demo card updated ball-by-ball; keep a light sync for status changes.
     const timer = setInterval(() => {
       void loadMatchesList();
+      void loadCricketNews();
     }, 15_000);
     return () => clearInterval(timer);
-  }, [loadExternalFeed, loadMatchesList]);
+  }, [loadCricketNews, loadExternalFeed, loadMatchesList]);
 
   const refreshMatch = useCallback(async (matchId: string) => {
     try {
@@ -547,12 +596,19 @@ export default function App() {
           <div className={styles.navTabsLeft}>
             <button
               type="button"
-              className={`${styles.tab} ${!selectedMatchId ? styles.tabActive : ''}`}
+              className={`${styles.tab} ${!selectedMatchId && !selectedNewsId ? styles.tabActive : ''}`}
               onClick={() => navigateToMatch(null)}
             >
               <LayoutGrid size={14} aria-hidden="true" />
               All Matches
             </button>
+
+            {!selectedMatchId && selectedNewsId && (
+              <span className={`${styles.tab} ${styles.tabActive}`} style={{ cursor: 'default' }}>
+                <Newspaper size={14} aria-hidden="true" />
+                Cricket News
+              </span>
+            )}
 
             {selectedMatchId &&
               tabs.map((t) => (
@@ -570,7 +626,7 @@ export default function App() {
               ))}
           </div>
 
-          {!selectedMatchId && (
+          {!selectedMatchId && !selectedNewsId && (
             <div className={styles.navRightFilters}>
               <div className={styles.pillGroup} role="group" aria-label="Filter by status">
                 {(['all', 'live', 'upcoming', 'completed'] as StatusFilter[]).map((s) => (
@@ -606,6 +662,7 @@ export default function App() {
                 onClick={() => {
                   void loadMatchesList();
                   void loadExternalFeed();
+                  void loadCricketNews();
                 }}
                 disabled={matchesLoading}
               >
@@ -618,13 +675,37 @@ export default function App() {
       </div>
 
       <main className={styles.shell}>
-        {!selectedMatchId ? (
+        {!selectedMatchId && selectedNewsId ? (
+          (() => {
+            const activeArticle =
+              newsArticles.find((a) => a.id === selectedNewsId) ?? newsArticles[0] ?? null;
+            if (!activeArticle) {
+              return (
+                <div className={styles.stateCard}>
+                  {newsLoading ? 'Loading cricket article…' : 'Article not found.'}
+                </div>
+              );
+            }
+            return (
+              <NewsArticlePage
+                article={activeArticle}
+                relatedArticles={newsArticles.filter((a) => a.id !== activeArticle.id).slice(0, 6)}
+                onBack={() => navigateToNews(null)}
+                onSelectArticle={(id) => navigateToNews(id)}
+                onOpenMatch={(mId) => navigateToMatch(mId)}
+              />
+            );
+          })()
+        ) : !selectedMatchId ? (
           <MatchesPage
             matches={matches}
             externalFeed={externalFeed}
+            newsArticles={newsArticles}
+            newsLoading={newsLoading}
             statusFilter={statusFilter}
             formatFilter={formatFilter}
             onSelectMatch={(id) => navigateToMatch(id)}
+            onOpenArticle={(id) => navigateToNews(id)}
           />
         ) : (
           <>

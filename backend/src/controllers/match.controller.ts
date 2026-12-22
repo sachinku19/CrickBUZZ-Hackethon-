@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { fetchExternalLiveMatches } from '../services/external-cricket.service.js';
+import { getCricketNews } from '../services/news.service.js';
 import {
   getBallsSince,
   getMatchDetails,
@@ -17,6 +18,11 @@ export async function listMatchesController(_req: Request, res: Response): Promi
 export async function getExternalMatchesController(_req: Request, res: Response): Promise<void> {
   const feed = await fetchExternalLiveMatches();
   res.status(200).json(feed);
+}
+
+export async function getCricketNewsController(_req: Request, res: Response): Promise<void> {
+  const articles = await getCricketNews();
+  res.status(200).json({ articles });
 }
 
 export async function getMatchController(req: Request, res: Response): Promise<void> {
