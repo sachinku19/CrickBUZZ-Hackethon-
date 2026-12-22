@@ -144,58 +144,56 @@ export function Scoreboard({
 
   const eventBannerText = latestBall
     ? latestBall.isWicket
-      ? `OUT! · Over ${latestBall.over}.${latestBall.ballInOver}`
+      ? `OUT! · ${latestBall.over}th Over`
       : latestBall.runsOffBat === 6
-        ? `SIX! · Over ${latestBall.over}.${latestBall.ballInOver}`
+        ? `SIX! · ${latestBall.over}th Over`
         : latestBall.runsOffBat === 4
-          ? `FOUR! · Over ${latestBall.over}.${latestBall.ballInOver}`
-          : `Over ${latestBall.over}.${latestBall.ballInOver} · ${ballBadgeLabel(latestBall)} run${latestBall.totalRuns === 1 ? '' : 's'}`
+          ? `FOUR! · ${latestBall.over}th Over`
+          : `Over ${latestBall.over} · Ball ${latestBall.ballInOver} · ${ballBadgeLabel(latestBall)} run${latestBall.totalRuns === 1 ? '' : 's'}`
     : null;
 
   return (
-    <div className={styles.stackWrap}>
-      {/* Editorial Match Header above the Scoreboard */}
-      <div className={styles.matchHeader}>
-        <div className={styles.matchEyebrow}>
-          {isLive ? (
-            <span className={styles.headerLiveTag}>
-              <span className={styles.headerLiveDot} aria-hidden="true" />
-              LIVE
-            </span>
-          ) : (
-            <span className={styles.statusBadge}>{match.status.replace('_', ' ')}</span>
-          )}
-          <span>·</span>
-          <span>{match.format}</span>
-          <span>·</span>
-          <span>Innings {match.currentInnings} of 2</span>
-          <span>·</span>
-          <span>{match.oversPerInnings} Overs</span>
-          {wsStatus !== 'open' && (
-            <span className={styles.offlineBadge} role="status" aria-live="polite">
-              <RefreshCw size={11} aria-hidden="true" />
-              {wsStatus === 'reconnecting' ? 'Reconnecting…' : 'Connecting…'}
-            </span>
-          )}
-          {isOfflineCached && (
-            <span className={styles.offlineBadge} role="status">
-              <WifiOff size={12} aria-hidden="true" />
-              Offline Cache
-            </span>
-          )}
+    <section className={styles.card} aria-label="Live scoreboard">
+      <div className={styles.body}>
+        {/* Unified Match Header inside Scoreboard */}
+        <div className={styles.matchHeader}>
+          <div className={styles.matchTitleRow}>
+            <Avatar name={match.teamA.code} imageUrl={match.teamA.logoUrl} size={28} tone="tertiary" />
+            <h2 className={styles.matchTitle}>{match.title}</h2>
+            <Avatar name={match.teamB.code} imageUrl={match.teamB.logoUrl} size={28} tone="primary" />
+          </div>
+
+          <div className={styles.matchEyebrow}>
+            {isLive ? (
+              <span className={styles.headerLiveTag}>
+                <span className={styles.headerLiveDot} aria-hidden="true" />
+                LIVE
+              </span>
+            ) : (
+              <span className={styles.statusBadge}>{match.status.replace('_', ' ')}</span>
+            )}
+            <span>·</span>
+            <span>{match.format}</span>
+            <span>·</span>
+            <span>Innings {match.currentInnings} of 2</span>
+            <span>·</span>
+            <span>{match.oversPerInnings} Overs</span>
+            {wsStatus !== 'open' && (
+              <span className={styles.offlineBadge} role="status" aria-live="polite">
+                <RefreshCw size={11} aria-hidden="true" />
+                {wsStatus === 'reconnecting' ? 'Reconnecting…' : 'Connecting…'}
+              </span>
+            )}
+            {isOfflineCached && (
+              <span className={styles.offlineBadge} role="status">
+                <WifiOff size={12} aria-hidden="true" />
+                Offline Cache
+              </span>
+            )}
+          </div>
         </div>
 
-        <div className={styles.matchTitleRow}>
-          <Avatar name={match.teamA.code} imageUrl={match.teamA.logoUrl} size={32} tone="tertiary" />
-          <h2 className={styles.matchTitle}>{match.title}</h2>
-          <Avatar name={match.teamB.code} imageUrl={match.teamB.logoUrl} size={32} tone="primary" />
-        </div>
-      </div>
-
-      {/* Main Broadcast Scoreboard Card */}
-      <section className={styles.card} aria-label="Live scoreboard">
-        <div className={styles.body}>
-          <div className={styles.scoreRow}>
+        <div className={styles.scoreRow}>
             <div className={styles.teamScore}>
               <Avatar
                 name={scoreboard.battingTeam?.code ?? 'TM'}
@@ -595,6 +593,5 @@ export function Scoreboard({
           </div>
         </div>
       </section>
-    </div>
   );
 }

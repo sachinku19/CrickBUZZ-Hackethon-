@@ -1,20 +1,17 @@
-.stackWrap {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .matchHeader {
   display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 2px 2px 4px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hairline);
 }
 
 .matchEyebrow {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   flex-wrap: wrap;
   font-family: var(--font-mono);
   font-size: 0.7rem;
@@ -25,16 +22,16 @@
 .matchTitleRow {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   flex-wrap: wrap;
 }
 
 .matchTitle {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.4rem, 2.8vw, 1.85rem);
+  font-size: clamp(1.22rem, 2.2vw, 1.52rem);
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.15;
   letter-spacing: -0.02em;
   color: var(--text-primary);
 }
@@ -123,13 +120,10 @@
 .scoreRow {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 18px;
-  padding: 14px 16px;
-  border-radius: var(--radius-md);
-  background: var(--score-hero-bg);
-  border: 1px solid var(--outline-variant);
+  gap: 20px;
+  padding: 16px 2px;
   overflow: hidden;
   transition: var(--theme-transition);
 }
@@ -463,8 +457,9 @@
 .creaseRow {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 12px;
+  margin-top: 4px;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
 }
 
 @media (max-width: 820px) {
@@ -474,11 +469,31 @@
 }
 
 .creaseCard {
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  border: 1px solid var(--outline-variant);
+  padding: 11px 14px;
   transition: var(--theme-transition);
+}
+
+.creaseCard:first-child {
+  padding-left: 2px;
+}
+
+.creaseCard:last-child {
+  padding-right: 2px;
+}
+
+@media (min-width: 821px) {
+  .creaseCard + .creaseCard {
+    border-left: 1px solid var(--hairline);
+  }
+}
+
+@media (max-width: 820px) {
+  .creaseCard {
+    padding: 10px 2px;
+  }
+  .creaseCard + .creaseCard {
+    border-top: 1px solid var(--hairline);
+  }
 }
 
 .creaseTop {
@@ -538,9 +553,7 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid var(--hairline);
 }
 
 .balls {

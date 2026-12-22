@@ -779,7 +779,7 @@ export default function App() {
                       type="button"
                       role="tab"
                       aria-selected={activeTab === t.key}
-                      className={`${styles.tab} ${activeTab === t.key ? styles.tabActive : ''}`}
+                      className={`${styles.matchTab} ${activeTab === t.key ? styles.matchTabActive : ''}`}
                       onClick={() => setActiveTab(t.key)}
                     >
                       {t.icon}
@@ -836,7 +836,7 @@ export default function App() {
                     <section className={styles.sideCard}>
                       <h3 className={styles.sideTitle}>
                         <Award size={17} color="var(--primary)" aria-hidden="true" />
-                        Key Performers &amp; Live Win Probability
+                        Win Probability &amp; Leaders
                       </h3>
                       {(() => {
                         const sb = details.scoreboard;

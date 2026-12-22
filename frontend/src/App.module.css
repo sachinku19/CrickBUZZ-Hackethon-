@@ -16,16 +16,17 @@
 }
 
 .chromeFixedHidden {
-  transform: translate3d(0, -63px, 0);
+  transform: translate3d(0, -64px, 0);
 }
 
 .chromeSpacer {
-  height: 114px;
+  height: 115px;
   flex-shrink: 0;
 }
 
 .headerWrap {
-  height: 63px;
+  height: 64px;
+  overflow: hidden;
   background: var(--surface-card);
   border-bottom: 1px solid var(--hairline);
   transition: var(--theme-transition);
@@ -637,18 +638,16 @@
 
 .matchTabsBar {
   position: sticky;
-  top: 118px;
+  top: 115px;
   z-index: 35;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: 6px;
+  padding: 0 4px;
   background: var(--nav-glass);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
+  border-bottom: 1px solid var(--outline-variant);
   overflow-x: auto;
   scrollbar-width: none;
   transform: translateZ(0);
@@ -656,11 +655,37 @@
 }
 
 .matchTabsBarCompact {
-  top: 55px;
+  top: 51px;
 }
 
 .matchTabsBar::-webkit-scrollbar {
   display: none;
+}
+
+.matchTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 10px 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.matchTab:hover {
+  color: var(--text-primary);
+}
+
+.matchTabActive {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
 }
 
 .winProbBox {
