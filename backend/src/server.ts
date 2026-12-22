@@ -1,8 +1,9 @@
 import http from 'node:http';
 import { env } from './config/env.js';
-import { connectDatabase, disconnectDatabase } from './config/db.js';
+import { connectDatabase, disconnectDatabase, prisma } from './config/db.js';
 import { createApp } from './app.js';
 import { getBallsSince } from './services/match.service.js';
+import { ensureBaseData } from './services/seed-data.service.js';
 import { createDemoSimulator } from './simulator/demo.simulator.js';
 import { createWebSocketHub } from './ws/hub.js';
 import { createRedisPubSub, type WsPubSubAdapter } from './ws/pubsub.js';
@@ -50,7 +51,18 @@ async function bootstrap(): Promise<void> {
     });
 
     if (dbConnected && !env.isTest) {
-      simulator.start();
+      void ensureBaseData(prisma)
+        .then((summary) => {
+          logger.info('base_data_synced', { ...summary });
+        })
+        .catch((err: unknown) => {
+          logger.warn('base_data_sync_failed', {
+            error: err instanceof Error ? err.message : String(err),
+          });
+        })
+        .finally(() => {
+          simulator.start();
+        });
     }
   });
 
