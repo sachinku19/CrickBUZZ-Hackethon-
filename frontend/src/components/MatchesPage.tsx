@@ -131,22 +131,39 @@ export function MatchesPage({
               m.currentInnings === 2 && m.scoreboard.innings1
                 ? m.scoreboard.innings1.runs + 1
                 : null;
+            const ballsLeft =
+              target && m.scoreboard.innings2
+                ? Math.max(0, m.oversPerInnings * 6 - m.scoreboard.innings2.legalBalls)
+                : 0;
+            const runsNeeded =
+              target && m.scoreboard.innings2
+                ? Math.max(0, target - m.scoreboard.innings2.runs)
+                : 0;
+            const requiredRate =
+              ballsLeft > 0 ? ((runsNeeded * 6) / ballsLeft).toFixed(1) : null;
 
             return (
-              <button
+              <article
                 key={m.id}
-                type="button"
+                role="button"
+                tabIndex={0}
                 className={`${styles.card} ${isLive ? styles.cardLive : ''}`}
                 onClick={() => onSelectMatch(m.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectMatch(m.id);
+                  }
+                }}
               >
                 <div className={styles.cardTop}>
                   <span className={styles.formatBadge}>
-                    {m.format} · {m.oversPerInnings} ov{m.isDemo ? ' · DEMO' : ''}
+                    {m.format} · {m.oversPerInnings} ov{m.isDemo ? ' · LIVE DEMO' : ''}
                   </span>
                   {isLive ? (
                     <span className={styles.livePill}>
                       <span className={styles.liveDot} aria-hidden="true" />
-                      Live
+                      LIVE
                     </span>
                   ) : (
                     <span className={styles.statusPill}>{m.status}</span>
@@ -165,7 +182,7 @@ export function MatchesPage({
                       {teamAScore ? (
                         <>
                           {teamAScore.runs}/{teamAScore.wickets}
-                          <span className={styles.overText}>({teamAScore.overs})</span>
+                          <span className={styles.overText}>({teamAScore.overs} ov)</span>
                         </>
                       ) : (
                         <span className={styles.overText}>—</span>
@@ -182,7 +199,7 @@ export function MatchesPage({
                       {teamBScore ? (
                         <>
                           {teamBScore.runs}/{teamBScore.wickets}
-                          <span className={styles.overText}>({teamBScore.overs})</span>
+                          <span className={styles.overText}>({teamBScore.overs} ov)</span>
                         </>
                       ) : (
                         <span className={styles.overText}>—</span>
@@ -191,21 +208,70 @@ export function MatchesPage({
                   </div>
                 </div>
 
-                <div className={styles.cardFooter}>
-                  <span>
-                    {m.scoreboard.resultText
-                      ? m.scoreboard.resultText
-                      : hasScore
-                        ? target
-                          ? `Target ${target} · CRR ${m.scoreboard.runRate.toFixed(2)}`
-                          : `CRR ${m.scoreboard.runRate.toFixed(2)} · Seq #${m.lastSeq}`
-                        : 'Ready to start'}
-                  </span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    Open Match <ArrowRight size={14} aria-hidden="true" />
-                  </span>
-                </div>
-              </button>
+                {isLive ? (
+                  <>
+                    <div className={styles.liveInfoBar}>
+                      <span>
+                        {m.scoreboard.resultText
+                          ? m.scoreboard.resultText
+                          : hasScore
+                            ? `Innings ${m.currentInnings} · Seq #${m.lastSeq}`
+                            : 'Waiting for first ball'}
+                      </span>
+                      {hasScore && (
+                        <span className={styles.liveRate}>
+                          CRR: {m.scoreboard.runRate.toFixed(1)}
+                          {requiredRate ? ` / RR: ${requiredRate}` : ''}
+                        </span>
+                      )}
+                    </div>
+                    <div className={styles.cardActions}>
+                      <button
+                        type="button"
+                        className={styles.secondaryAction}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectMatch(m.id);
+                        }}
+                      >
+                        View Commentary
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.primaryAction}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectMatch(m.id);
+                        }}
+                      >
+                        Open Match <ArrowRight size={14} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    {m.scoreboard.resultText ? (
+                      <div className={styles.resultPill}>{m.scoreboard.resultText}</div>
+                    ) : (
+                      <div className={styles.liveInfoBar}>
+                        <span>{hasScore ? `Seq #${m.lastSeq}` : 'Ready to start'}</span>
+                      </div>
+                    )}
+                    <div className={styles.cardActions}>
+                      <button
+                        type="button"
+                        className={styles.linkAction}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectMatch(m.id);
+                        }}
+                      >
+                        Open Match <ArrowRight size={14} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </>
+                )}
+              </article>
             );
           })}
         </section>
