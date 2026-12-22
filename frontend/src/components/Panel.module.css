@@ -8,8 +8,9 @@
   background: var(--surface-card);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-lg);
-  padding: 18px;
+  padding: 20px;
   box-shadow: var(--shadow-card);
+  transition: var(--theme-transition);
 }
 
 .cardHeader {
@@ -262,7 +263,7 @@
 .chip:hover {
   border-color: var(--primary);
   color: var(--primary);
-  background: #fde8df;
+  background: var(--primary-soft);
 }
 
 .answerBox {
@@ -303,8 +304,8 @@
 .modalBackdrop {
   position: fixed;
   inset: 0;
-  background: rgba(36, 25, 22, 0.52);
-  backdrop-filter: blur(4px);
+  background: var(--backdrop-overlay);
+  backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
   justify-content: center;

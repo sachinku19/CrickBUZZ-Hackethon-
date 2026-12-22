@@ -66,7 +66,7 @@ export function PredictionsPanel({
       <section className={styles.card} aria-label="Next over prediction">
         <div className={styles.cardHeader}>
           <h3 className={styles.cardTitle}>
-            <Target size={17} color="#781F00" aria-hidden="true" />
+            <Target size={17} color="var(--primary)" aria-hidden="true" />
             Predict Over Runs
           </h3>
           <span className={styles.muted}>+10 EXACT / +3 CLOSE</span>
@@ -160,7 +160,7 @@ export function PredictionsPanel({
       <section className={styles.card} aria-label="Live leaderboard">
         <div className={styles.cardHeader}>
           <h3 className={styles.cardTitle}>
-            <Trophy size={17} color="#006D30" aria-hidden="true" />
+            <Trophy size={17} color="var(--secondary)" aria-hidden="true" />
             Fan Leaderboard
           </h3>
           <span className={styles.muted}>{leaderboard.length} FANS</span>

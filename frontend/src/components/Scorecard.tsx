@@ -46,7 +46,7 @@ export function Scorecard({ details, recentBalls }: ScorecardProps) {
       <section className={styles.card} aria-label="Batting scorecard">
         <div className={styles.cardHeader}>
           <div className={styles.headerLeft}>
-            <Award size={17} color="#781F00" aria-hidden="true" />
+            <Award size={17} color="var(--primary)" aria-hidden="true" />
             <h3>Batting</h3>
           </div>
           {isActiveInnings && (
@@ -111,7 +111,7 @@ export function Scorecard({ details, recentBalls }: ScorecardProps) {
       <section className={styles.card} aria-label="Bowling scorecard">
         <div className={styles.cardHeader}>
           <div className={styles.headerLeft}>
-            <Shield size={17} color="#006D30" aria-hidden="true" />
+            <Shield size={17} color="var(--secondary)" aria-hidden="true" />
             <h3>Bowling</h3>
           </div>
           {isActiveInnings && (

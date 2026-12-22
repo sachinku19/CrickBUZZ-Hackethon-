@@ -213,7 +213,7 @@ export function MatchesPage({
 
       <section className={styles.sectionCard} aria-label="Real-world live cricket feed">
         <h3 className={styles.sectionTitle}>
-          <Globe size={17} color="#004172" aria-hidden="true" />
+          <Globe size={17} color="var(--tertiary)" aria-hidden="true" />
           Global Real-World Fixtures (Free CricketData API)
         </h3>
         {externalFeed?.configured && externalFeed.matches.length > 0 ? (

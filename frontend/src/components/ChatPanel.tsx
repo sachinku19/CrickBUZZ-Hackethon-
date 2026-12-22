@@ -47,7 +47,7 @@ export function ChatPanel({ matchId, token, messages, onRequireAuth }: ChatPanel
     <section className={styles.card} aria-label="Realtime fan chat">
       <div className={styles.cardHeader}>
         <h3 className={styles.cardTitle}>
-          <MessageSquare size={17} color="#004172" aria-hidden="true" />
+          <MessageSquare size={17} color="var(--tertiary)" aria-hidden="true" />
           Live Fan Chat
         </h3>
         <span className={styles.muted} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>

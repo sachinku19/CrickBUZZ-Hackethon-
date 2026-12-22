@@ -1,37 +1,47 @@
-:root {
-  /* Krikbuzz Live — Heritage Editorial Design System */
-  --primary: #781f00;
-  --primary-container: #9a3412;
+:root,
+[data-theme='light'] {
+  /* KrikBuzz — Crisp Whitish Broadcast Studio Theme */
+  --primary: #008254;
+  --primary-container: #006642;
+  --primary-soft: #e6f7f0;
   --on-primary: #ffffff;
 
-  --secondary: #006d30;
-  --secondary-container: #92f5a4;
-  --on-secondary-container: #00451d;
+  --secondary: #008254;
+  --secondary-container: #dcfce7;
+  --on-secondary-container: #065f46;
 
-  --tertiary: #004172;
-  --tertiary-container: #d2e4ff;
-  --on-tertiary-container: #002d52;
+  --tertiary: #0b4f8a;
+  --tertiary-container: #e0eeff;
+  --on-tertiary-container: #0b3b69;
 
-  --surface: #fbf9f5;
-  --surface-bright: #fbf9f5;
+  --surface: #f8fafc;
+  --surface-bright: #ffffff;
   --surface-card: #ffffff;
-  --surface-container: #efeeea;
-  --surface-container-high: #e6e3dd;
-  --background: #fbf9f5;
+  --surface-container: #eef2f6;
+  --surface-container-high: #e2e8f0;
+  --background: #f4f6f9;
 
-  --outline: #8b716a;
-  --outline-variant: #dec0b7;
+  --outline: #64748b;
+  --outline-variant: #dde4ed;
+  --hairline: rgba(203, 213, 225, 0.72);
 
-  --error: #ba1a1a;
-  --error-container: #ffdad6;
-  --on-error-container: #7c0d0d;
+  --error: #dc2626;
+  --error-container: #fee2e2;
+  --on-error-container: #991b1b;
 
-  --inverse-primary: #ffb59f;
-  --inverse-surface: #30312e;
+  --accent-amber: #b45309;
+  --accent-amber-bg: #fef3c7;
 
-  --text-primary: #241916;
-  --text-secondary: #5c4b46;
-  --text-muted: #8b716a;
+  --inverse-primary: #6ee7b7;
+  --inverse-surface: #0f172a;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --nav-glass: rgba(255, 255, 255, 0.92);
+  --score-hero-bg: linear-gradient(135deg, #ffffff 0%, #f4f8fc 100%);
+  --backdrop-overlay: rgba(15, 23, 42, 0.48);
 
   /* Typography */
   --font-display: "Barlow Condensed", "Segoe UI", system-ui, sans-serif;
@@ -44,9 +54,63 @@
   --radius-lg: 16px;
   --radius-pill: 999px;
 
-  --shadow-xs: 0 1px 2px rgba(48, 49, 46, 0.05);
-  --shadow-card: 0 4px 18px rgba(120, 31, 0, 0.05), 0 1px 3px rgba(48, 49, 46, 0.05);
-  --shadow-modal: 0 24px 60px rgba(36, 25, 22, 0.22);
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-card: 0 4px 18px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-modal: 0 24px 60px rgba(15, 23, 42, 0.2);
+
+  --theme-transition: background-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 220ms ease,
+    border-color 240ms ease,
+    box-shadow 260ms ease;
+}
+
+[data-theme='dark'] {
+  /* KrikBuzz — Smooth Dynamic Dark Broadcast Theme */
+  --primary: #10b981;
+  --primary-container: #059669;
+  --primary-soft: rgba(16, 185, 129, 0.14);
+  --on-primary: #042218;
+
+  --secondary: #22c55e;
+  --secondary-container: rgba(34, 197, 94, 0.16);
+  --on-secondary-container: #86efac;
+
+  --tertiary: #60a5fa;
+  --tertiary-container: rgba(59, 130, 246, 0.18);
+  --on-tertiary-container: #bfdbfe;
+
+  --surface: #121b26;
+  --surface-bright: #192433;
+  --surface-card: #16202d;
+  --surface-container: #1d2938;
+  --surface-container-high: #263547;
+  --background: #0b1118;
+
+  --outline: #8b9eb3;
+  --outline-variant: #263547;
+  --hairline: rgba(51, 65, 85, 0.72);
+
+  --error: #f87171;
+  --error-container: rgba(239, 68, 68, 0.18);
+  --on-error-container: #fecaca;
+
+  --accent-amber: #fbbf24;
+  --accent-amber-bg: rgba(245, 158, 11, 0.16);
+
+  --inverse-primary: #065f46;
+  --inverse-surface: #f8fafc;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #b4c2d1;
+  --text-muted: #8b9eb3;
+
+  --nav-glass: rgba(18, 27, 38, 0.9);
+  --score-hero-bg: linear-gradient(135deg, #182433 0%, #111923 100%);
+  --backdrop-overlay: rgba(2, 6, 12, 0.72);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-card: 0 8px 26px rgba(0, 0, 0, 0.32), 0 1px 3px rgba(0, 0, 0, 0.22);
+  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.6);
 }
 
 *,
@@ -69,14 +133,15 @@ body {
   overflow-x: clip;
   background-color: var(--background);
   background-image:
-    radial-gradient(circle at 0% 0%, rgba(154, 52, 18, 0.045), transparent 38%),
-    radial-gradient(circle at 100% 0%, rgba(0, 109, 48, 0.045), transparent 38%);
+    radial-gradient(circle at 0% 0%, rgba(0, 130, 84, 0.045), transparent 36%),
+    radial-gradient(circle at 100% 0%, rgba(11, 79, 138, 0.045), transparent 38%);
   background-attachment: fixed;
   color: var(--text-primary);
   font-family: var(--font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
+  transition: var(--theme-transition);
 }
 
 button,

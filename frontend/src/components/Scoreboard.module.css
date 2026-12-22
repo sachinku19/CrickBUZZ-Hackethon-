@@ -4,6 +4,7 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   overflow: hidden;
+  transition: var(--theme-transition);
 }
 
 .accentBar {
@@ -114,15 +115,13 @@
   justify-content: space-between;
   gap: 20px;
   flex-wrap: wrap;
-  padding: 20px 22px;
-  min-height: 108px;
+  padding: 20px 24px;
+  min-height: 112px;
   border-radius: var(--radius-md);
-  background:
-    radial-gradient(circle at 92% 18%, rgba(146, 245, 164, 0.28), transparent 44%),
-    radial-gradient(circle at 8% 90%, rgba(210, 228, 255, 0.34), transparent 42%),
-    linear-gradient(135deg, #fbf9f5 0%, #f1eee7 100%);
+  background: var(--score-hero-bg);
   border: 1px solid var(--outline-variant);
   overflow: hidden;
+  transition: var(--theme-transition);
 }
 
 /* 3D In-Box Broadcast Event Stage — mathematically dead center */
@@ -244,18 +243,18 @@
 }
 
 .wordFour {
-  color: #004172;
-  text-shadow: 0 2px 0 #d2e4ff, 0 5px 12px rgba(0, 65, 114, 0.22);
+  color: var(--tertiary);
+  text-shadow: 0 2px 0 var(--tertiary-container), 0 5px 12px rgba(0, 65, 114, 0.22);
 }
 
 .wordSix {
-  color: #006d30;
-  text-shadow: 0 2px 0 #92f5a4, 0 5px 12px rgba(0, 109, 48, 0.25);
+  color: var(--secondary);
+  text-shadow: 0 2px 0 var(--secondary-container), 0 5px 12px rgba(0, 109, 48, 0.25);
 }
 
 .wordWicket {
-  color: #ba1a1a;
-  text-shadow: 0 2px 0 #ffdad6, 0 5px 12px rgba(186, 26, 26, 0.28);
+  color: var(--error);
+  text-shadow: 0 2px 0 var(--error-container), 0 5px 12px rgba(186, 26, 26, 0.28);
 }
 
 .eventSub {
@@ -529,8 +528,8 @@
 }
 
 .pillExtra {
-  background: #fde8df;
-  color: var(--primary);
+  background: var(--accent-amber-bg);
+  color: var(--accent-amber);
   border-color: var(--outline-variant);
 }
 

@@ -23,7 +23,7 @@ export function BallFeed({ balls }: BallFeedProps) {
     <section className={styles.card} aria-label="Ball-by-ball commentary">
       <div className={styles.header}>
         <h3 className={styles.title}>
-          <Activity size={17} color="#781F00" aria-hidden="true" />
+          <Activity size={17} color="var(--primary)" aria-hidden="true" />
           Ball-by-Ball Commentary
         </h3>
         <span className={styles.count}>{balls.length} BALLS</span>

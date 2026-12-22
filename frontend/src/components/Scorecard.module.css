@@ -8,9 +8,10 @@
   background: var(--surface-card);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-lg);
-  padding: 18px;
+  padding: 20px;
   overflow-x: auto;
   box-shadow: var(--shadow-card);
+  transition: var(--theme-transition);
 }
 
 .cardHeader {
@@ -58,7 +59,7 @@
 }
 
 .activeRow {
-  background: rgba(146, 245, 164, 0.14);
+  background: var(--primary-soft);
 }
 
 .activeTag {
@@ -93,7 +94,7 @@
 
 .table td {
   padding: 10px 6px;
-  border-bottom: 1px solid rgba(222, 192, 183, 0.45);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .num {

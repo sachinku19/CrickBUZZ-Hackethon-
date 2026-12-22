@@ -8,8 +8,12 @@ import {
   LogIn,
   LogOut,
   MessageSquare,
+  Monitor,
+  Moon,
+  Radio,
   SlidersHorizontal,
   Sparkles,
+  Sun,
   Target,
   Trophy,
   Users,
@@ -35,6 +39,7 @@ import { Scoreboard, type ScoreboardCelebration } from './components/Scoreboard.
 import { SquadsPanel } from './components/SquadsPanel.tsx';
 import { useAuth } from './hooks/useAuth.ts';
 import { useMatchSocket } from './hooks/useMatchSocket.ts';
+import { useTheme } from './hooks/useTheme.ts';
 import type {
   BallEvent,
   ChatMessageItem,
@@ -70,6 +75,7 @@ function readOfflineCache(matchId: string): MatchDetailsResponse | null {
 
 export default function App() {
   const { token, user, login, signup, logout } = useAuth();
+  const { preference, setPreference } = useTheme();
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(() => readMatchIdFromUrl());
   const [activeTab, setActiveTab] = useState<TabKey>('commentary');
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -424,7 +430,7 @@ export default function App() {
   }
 
   const tabs: Array<{ key: TabKey; label: string; icon: ReactNode }> = [
-    { key: 'commentary', label: 'Commentary', icon: <Activity size={14} aria-hidden="true" /> },
+    { key: 'commentary', label: 'Live', icon: <Activity size={14} aria-hidden="true" /> },
     { key: 'scorecard', label: 'Scorecard', icon: <ClipboardList size={14} aria-hidden="true" /> },
     { key: 'squads', label: 'Squads', icon: <Users size={14} aria-hidden="true" /> },
     { key: 'predict', label: 'Predict', icon: <Target size={14} aria-hidden="true" /> },
@@ -434,6 +440,11 @@ export default function App() {
       ? [{ key: 'admin' as TabKey, label: 'Admin', icon: <SlidersHorizontal size={14} aria-hidden="true" /> }]
       : []),
   ];
+
+  const liveMatches = matches.filter(
+    (m) => m.status === 'live' || m.status === 'innings_break'
+  );
+  const featuredLive = liveMatches.find((m) => m.id === 'demo') ?? liveMatches[0] ?? null;
 
   const activeInn = details
     ? details.match.currentInnings === 2
@@ -459,24 +470,78 @@ export default function App() {
     <div className={styles.page}>
       <header className={styles.headerWrap}>
         <div className={styles.topbar}>
-          <button
-            type="button"
-            className={styles.brand}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left' }}
-            onClick={() => navigateToMatch(null)}
-            aria-label="Go to all matches"
-          >
-            <img
-              src="/krikbuzz-logo.png"
-              alt="KrikBuzz logo"
-              className={styles.brandLogo}
-            />
-            <div>
-              <h1 className={styles.brandTitle}>KrikBuzz</h1>
-            </div>
-          </button>
+          <div className={styles.brandGroup}>
+            <button
+              type="button"
+              className={styles.brand}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left' }}
+              onClick={() => navigateToMatch(null)}
+              aria-label="Go to all matches"
+            >
+              <img
+                src="/krikbuzz-logo.png"
+                alt="KrikBuzz logo"
+                className={styles.brandLogo}
+              />
+              <div>
+                <h1 className={styles.brandTitle}>KrikBuzz</h1>
+              </div>
+            </button>
+
+            {featuredLive && (
+              <button
+                type="button"
+                className={styles.topTicker}
+                onClick={() => navigateToMatch(featuredLive.id)}
+                title={`Jump to ${featuredLive.title}`}
+              >
+                <Radio size={13} color="var(--secondary)" aria-hidden="true" />
+                <span>{liveMatches.length} Live</span>
+                <span>·</span>
+                <span>
+                  {featuredLive.teamA.code} vs {featuredLive.teamB.code}{' '}
+                  {featuredLive.lastSeq > 0
+                    ? `${featuredLive.scoreboard.runs}/${featuredLive.scoreboard.wickets} (${featuredLive.scoreboard.overs})`
+                    : ''}
+                </span>
+              </button>
+            )}
+          </div>
 
           <div className={styles.authArea}>
+            <div className={styles.themeSwitch} role="group" aria-label="Color theme">
+              <button
+                type="button"
+                className={`${styles.themeBtn} ${preference === 'light' ? styles.themeBtnActive : ''}`}
+                onClick={() => setPreference('light')}
+                aria-pressed={preference === 'light'}
+                title="Light theme"
+              >
+                <Sun size={13} aria-hidden="true" />
+                <span className={styles.themeLabel}>Light</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.themeBtn} ${preference === 'dark' ? styles.themeBtnActive : ''}`}
+                onClick={() => setPreference('dark')}
+                aria-pressed={preference === 'dark'}
+                title="Dark theme"
+              >
+                <Moon size={13} aria-hidden="true" />
+                <span className={styles.themeLabel}>Dark</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.themeBtn} ${preference === 'auto' ? styles.themeBtnActive : ''}`}
+                onClick={() => setPreference('auto')}
+                aria-pressed={preference === 'auto'}
+                title="Auto adjust to system theme"
+              >
+                <Monitor size={13} aria-hidden="true" />
+                <span className={styles.themeLabel}>Auto</span>
+              </button>
+            </div>
+
             {user ? (
               <>
                 <span className={styles.userChip} title={user.email}>
@@ -642,7 +707,7 @@ export default function App() {
                   <aside className={styles.sidebar} aria-label="Match highlights sidebar">
                     <section className={styles.sideCard}>
                       <h3 className={styles.sideTitle}>
-                        <Award size={17} color="#781F00" aria-hidden="true" />
+                        <Award size={17} color="var(--primary)" aria-hidden="true" />
                         Key Performers
                       </h3>
                       <div className={styles.sideStat}>
@@ -683,7 +748,7 @@ export default function App() {
 
                     <section className={styles.sideCard}>
                       <h3 className={styles.sideTitle}>
-                        <Trophy size={17} color="#006D30" aria-hidden="true" />
+                        <Trophy size={17} color="var(--secondary)" aria-hidden="true" />
                         Top Fans
                       </h3>
                       {leaderboard.length === 0 ? (
@@ -710,7 +775,7 @@ export default function App() {
 
                     <section className={styles.sideCard}>
                       <h3 className={styles.sideTitle}>
-                        <Sparkles size={17} color="#004172" aria-hidden="true" />
+                        <Sparkles size={17} color="var(--tertiary)" aria-hidden="true" />
                         Match AI
                       </h3>
                       <p className={styles.emptySmall}>
@@ -734,7 +799,7 @@ export default function App() {
       </main>
 
       <footer className={styles.footer}>
-        Krikbuzz Live · TypeScript · Express · Prisma · MySQL 8.0 · Native WebSockets · Cloudinary
+        KrikBuzz · Real-Time Cricket Match Centre · TypeScript · Express · Prisma · MySQL · WebSockets · Cloudinary
       </footer>
 
       {showAuthModal && (

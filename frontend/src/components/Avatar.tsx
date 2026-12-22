@@ -8,9 +8,9 @@ interface AvatarProps {
 }
 
 const TONE_MAP = {
-  primary: { bg: '#FEE8DF', color: '#781F00', border: '#DEC0B7' },
-  secondary: { bg: '#E4FBE8', color: '#006D30', border: '#A7EAB4' },
-  tertiary: { bg: '#D2E4FF', color: '#004172', border: '#B4D0F8' },
+  primary: { bg: 'var(--primary-soft)', color: 'var(--primary)', border: 'var(--outline-variant)' },
+  secondary: { bg: 'var(--secondary-container)', color: 'var(--on-secondary-container)', border: 'var(--outline-variant)' },
+  tertiary: { bg: 'var(--tertiary-container)', color: 'var(--on-tertiary-container)', border: 'var(--outline-variant)' },
 };
 
 export function Avatar({ name, imageUrl, size = 32, tone = 'tertiary' }: AvatarProps) {

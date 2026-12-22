@@ -59,7 +59,7 @@ export function SquadsPanel({ details }: SquadsPanelProps) {
       <section className={styles.controlsCard} aria-label="Team squad controls">
         <div className={styles.headerRow}>
           <h3 className={styles.title}>
-            <Users size={18} color="#781F00" aria-hidden="true" />
+            <Users size={18} color="var(--primary)" aria-hidden="true" />
             Playing Squads
           </h3>
 

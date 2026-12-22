@@ -2,8 +2,9 @@
   background: var(--surface-card);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-lg);
-  padding: 18px;
+  padding: 20px;
   box-shadow: var(--shadow-card);
+  transition: var(--theme-transition);
 }
 
 .header {
@@ -60,22 +61,22 @@
 
 .item:hover {
   border-color: var(--outline);
-  background: #ffffff;
+  background: var(--surface-card);
 }
 
 .itemFour {
   border-left-color: var(--tertiary);
-  background: linear-gradient(90deg, rgba(210, 228, 255, 0.25), var(--surface) 45%);
+  background: linear-gradient(90deg, var(--tertiary-container), var(--surface) 45%);
 }
 
 .itemSix {
   border-left-color: var(--secondary);
-  background: linear-gradient(90deg, rgba(146, 245, 164, 0.28), var(--surface) 45%);
+  background: linear-gradient(90deg, var(--secondary-container), var(--surface) 45%);
 }
 
 .itemWicket {
   border-left-color: var(--error);
-  background: linear-gradient(90deg, rgba(255, 218, 214, 0.4), var(--surface) 48%);
+  background: linear-gradient(90deg, var(--error-container), var(--surface) 48%);
 }
 
 .left {
@@ -127,8 +128,8 @@
 }
 
 .extra {
-  background: #fde8df;
-  color: var(--primary);
+  background: var(--accent-amber-bg);
+  color: var(--accent-amber);
   border-color: var(--outline-variant);
 }
 

@@ -161,7 +161,7 @@ export function AdminPanel({ matchId, currentStatus, token, onChanged }: AdminPa
       <section className={styles.card} aria-label="Match controls">
         <div className={styles.cardHeader}>
           <h3 className={styles.cardTitle}>
-            <SlidersHorizontal size={17} color="#781F00" aria-hidden="true" />
+            <SlidersHorizontal size={17} color="var(--primary)" aria-hidden="true" />
             Admin Match Controls
           </h3>
         </div>
@@ -201,7 +201,7 @@ export function AdminPanel({ matchId, currentStatus, token, onChanged }: AdminPa
       <section className={styles.card} aria-label="Country flags and team logos">
         <div className={styles.cardHeader}>
           <h3 className={styles.cardTitle}>
-            <Flag size={17} color="#006D30" aria-hidden="true" />
+            <Flag size={17} color="var(--secondary)" aria-hidden="true" />
             Country Flags &amp; Team Logos (Cloudinary)
           </h3>
           <span className={styles.muted}>{teams.length} TEAMS</span>
@@ -259,7 +259,7 @@ export function AdminPanel({ matchId, currentStatus, token, onChanged }: AdminPa
       <section className={styles.card} aria-label="Cloudinary player image uploads">
         <div className={styles.cardHeader}>
           <h3 className={styles.cardTitle}>
-            <ImagePlus size={17} color="#004172" aria-hidden="true" />
+            <ImagePlus size={17} color="var(--tertiary)" aria-hidden="true" />
             Player Images (Cloudinary)
           </h3>
           <span className={styles.muted}>
@@ -340,7 +340,7 @@ export function AdminPanel({ matchId, currentStatus, token, onChanged }: AdminPa
       <section className={styles.card} aria-label="Moderation audit log">
         <div className={styles.cardHeader}>
           <h3 className={styles.cardTitle}>
-            <ShieldAlert size={17} color="#BA1A1A" aria-hidden="true" />
+            <ShieldAlert size={17} color="var(--error)" aria-hidden="true" />
             Blocked Chat Audit Log
           </h3>
           <span className={styles.muted}>{blocked.length} FLAGGED</span>

@@ -93,7 +93,7 @@ export function AskMatchPanel({ matchId }: AskMatchPanelProps) {
     <section className={styles.card} aria-label="Ask the match AI assistant">
       <div className={styles.cardHeader}>
         <h3 className={styles.cardTitle}>
-          <Sparkles size={17} color="#004172" aria-hidden="true" />
+          <Sparkles size={17} color="var(--tertiary)" aria-hidden="true" />
           Ask the Match
         </h3>
         <span className={styles.muted}>GROUNDED DATA</span>
