@@ -4,7 +4,6 @@ import {
   BellOff,
   ClipboardList,
   RefreshCw,
-  Sparkles,
   Trophy,
   WifiOff,
 } from 'lucide-react';
@@ -67,14 +66,6 @@ function computeCurrentPartnership(
   return { runs, balls };
 }
 
-function parseSummaryLines(summaryText: string): string[] {
-  return summaryText
-    .split(/\r?\n/)
-    .map((line) => line.replace(/^[-•*\d.)\s]+/, '').trim())
-    .filter(Boolean)
-    .slice(0, 3);
-}
-
 export function Scoreboard({
   details,
   recentBalls,
@@ -88,14 +79,8 @@ export function Scoreboard({
   onOpenScorecard,
 }: ScoreboardProps) {
   const { match, scoreboard } = details;
-  const activeSummaryRaw =
-    match.currentInnings === 2 ? match.innings2Summary : match.innings1Summary;
   const activeInn =
     match.currentInnings === 2 ? scoreboard.innings2 : scoreboard.innings1;
-  const activeSummary =
-    activeSummaryRaw && (activeInn.isComplete || match.status === 'completed')
-      ? activeSummaryRaw
-      : null;
 
   const latestBall = recentBalls[0];
   const inningsBalls = recentBalls
@@ -148,23 +133,6 @@ export function Scoreboard({
     targetRuns !== null && ballsRemaining > 0
       ? ((runsNeeded * 6) / ballsRemaining).toFixed(2)
       : null;
-
-  // Grounded live insights (or AI summary lines when innings completes)
-  const insightLines: string[] = activeSummary
-    ? parseSummaryLines(activeSummary)
-    : [
-        `${scoreboard.battingTeam?.name ?? 'Batting team'} ${
-          scoreboard.legalBalls > 0
-            ? `posted ${scoreboard.runs}/${scoreboard.wickets} in ${scoreboard.overs} overs, scoring at ${scoreboard.runRate.toFixed(2)} runs per over.`
-            : 'is ready to begin the innings.'
-        }`,
-        latestBall
-          ? `Partnership of ${partnership.runs} (${partnership.balls}b) between ${latestBall.striker.name} (${strikerStat?.runs ?? 0}*) and ${latestBall.nonStriker.name} (${nonStrikerStat?.runs ?? 0}).`
-          : `Format: ${match.format} (${match.oversPerInnings} overs per innings).`,
-        latestBall && bowlerStat
-          ? `${latestBall.bowler.name} currently bowling (${bowlerStat.wickets}/${bowlerStat.runsConceded} in ${bowlerStat.overs} ov, Econ ${bowlerStat.economy.toFixed(2)}).`
-          : `Live ball-by-ball updates and AI insights appear here as deliveries arrive.`,
-      ];
 
   const eventBannerTone = latestBall?.isWicket
     ? styles.eventPillWicket
@@ -625,24 +593,6 @@ export function Scoreboard({
               )}
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* AI Innings Highlights & Live Insights Strip */}
-      <section className={styles.insightsCard} aria-label="AI Innings Highlights and Live Insights">
-        <div className={styles.insightsHeader}>
-          <Sparkles size={14} color="var(--primary)" aria-hidden="true" />
-          <span>
-            {activeSummary ? 'AI Innings Summary' : 'AI Innings Highlights & Live Insights'}
-          </span>
-        </div>
-        <div className={styles.insightsGrid}>
-          {insightLines.map((line, idx) => (
-            <div key={idx} className={styles.insightItem}>
-              <span className={styles.insightIndex}>{idx + 1}.</span>
-              <span>{line}</span>
-            </div>
-          ))}
         </div>
       </section>
     </div>

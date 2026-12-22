@@ -637,6 +637,30 @@
   background: var(--error);
 }
 
+.matchTabsBar {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--nav-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  overflow-x: auto;
+  scrollbar-width: none;
+  transform: translateZ(0);
+  transition: var(--theme-transition);
+}
+
+.matchTabsBar::-webkit-scrollbar {
+  display: none;
+}
+
 .winProbBox {
   margin-bottom: 12px;
 }
