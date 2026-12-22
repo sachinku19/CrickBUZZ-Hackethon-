@@ -1,27 +1,19 @@
-.wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.controlsCard {
+.card {
   background: var(--surface-card);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-lg);
-  padding: 18px 20px;
-  box-shadow: var(--shadow-card);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
   transition: var(--theme-transition);
 }
 
-.headerRow {
+.header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
+  padding: 16px 20px 12px;
 }
 
 .title {
@@ -30,7 +22,7 @@
   gap: 8px;
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.3rem;
+  font-size: 1.08rem;
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -40,101 +32,180 @@
   background: var(--surface-container);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-pill);
-  padding: 4px;
-  gap: 4px;
-  width: fit-content;
+  padding: 3px;
+  gap: 3px;
   flex-wrap: wrap;
 }
 
 .teamBtn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
+  gap: 7px;
+  padding: 5px 12px;
   border-radius: var(--radius-pill);
   border: none;
   background: transparent;
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.teamBtn:hover {
+  color: var(--text-primary);
 }
 
 .teamBtnActive {
   background: var(--surface-card);
   color: var(--primary);
+  font-weight: 700;
   box-shadow: var(--shadow-xs);
 }
 
-.roleFilters {
+.roleBar {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 4px;
   flex-wrap: wrap;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--hairline);
 }
 
-.rolePill {
-  padding: 5px 11px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--outline-variant);
-  background: var(--surface);
-  font-size: 0.74rem;
+.roleBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  font-size: 0.78rem;
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.15s;
+  margin-bottom: -1px;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
 
-.rolePill:hover {
-  border-color: var(--outline);
+.roleBtn:hover {
   color: var(--text-primary);
 }
 
-.rolePillActive {
-  background: var(--tertiary-container);
-  border-color: rgba(0, 65, 114, 0.35);
-  color: var(--on-tertiary-container);
+.roleBtnActive {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
-  gap: 14px;
+.roleCount {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--outline);
+  font-weight: 600;
 }
 
-.playerCard {
-  background: var(--surface-card);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-  padding: 15px;
-  box-shadow: var(--shadow-xs);
+.roleBtnActive .roleCount {
+  color: var(--primary);
+}
+
+.groups {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  transition: var(--theme-transition);
 }
 
-.cardTop {
+.groupBlock + .groupBlock {
+  border-top: 1px solid var(--outline-variant);
+}
+
+.groupHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.groupTitle {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--outline);
+}
+
+.groupCount {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--outline);
+}
+
+.rosterGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.playerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--hairline);
+  min-width: 0;
+  transition: background-color 0.14s ease;
+}
+
+.playerRow:hover {
+  background: var(--surface);
+}
+
+@media (min-width: 721px) {
+  .playerRow:nth-child(odd) {
+    border-right: 1px solid var(--hairline);
+  }
+  /* Remove bottom hairline on final row(s) of a 2-col grid */
+  .playerRow:last-child,
+  .playerRow:nth-last-child(2):nth-child(odd) {
+    border-bottom: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .rosterGrid {
+    grid-template-columns: 1fr;
+  }
+  .playerRow:last-child {
+    border-bottom: none;
+  }
+}
+
+.playerIdentity {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.playerInfo {
   min-width: 0;
   flex: 1;
 }
 
-.nameRow {
+.playerMeta {
+  min-width: 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nameLine {
+  display: flex;
+  align-items: baseline;
   gap: 6px;
+  min-width: 0;
 }
 
 .playerName {
+  font-size: 0.88rem;
   font-weight: 700;
-  font-size: 0.92rem;
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -143,64 +214,85 @@
 
 .jersey {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 600;
-  color: var(--primary);
-  background: var(--primary-soft);
-  padding: 2px 7px;
-  border-radius: var(--radius-pill);
+  color: var(--outline);
   flex-shrink: 0;
 }
 
-.roleTag {
-  margin-top: 3px;
+.roleSubtitle {
+  font-size: 0.72rem;
+  color: var(--outline);
+  font-weight: 500;
+}
+
+.statsCol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.statLine {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.statTagBat,
+.statTagBowl {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
-  text-transform: uppercase;
+  font-size: 0.6rem;
+  font-weight: 700;
   letter-spacing: 0.04em;
-  color: var(--outline);
+  padding: 1px 5px;
+  border-radius: 4px;
 }
 
-.statsRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding-top: 8px;
-  border-top: 1px solid var(--hairline);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-}
-
-.statBat {
+.statTagBat {
   background: var(--tertiary-container);
   color: var(--on-tertiary-container);
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  font-weight: 600;
 }
 
-.statBowl {
+.statTagBowl {
   background: var(--secondary-container);
   color: var(--on-secondary-container);
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  font-weight: 600;
+}
+
+.statVal {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .statIdle {
+  font-size: 0.72rem;
   color: var(--outline);
 }
 
 .empty {
-  background: var(--surface-card);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-  padding: 28px 16px;
+  padding: 32px 20px;
   text-align: center;
   color: var(--outline);
   font-size: 0.86rem;
+}
+
+@media (max-width: 560px) {
+  .header {
+    padding: 14px 14px 10px;
+  }
+  .roleBar {
+    padding: 0 14px;
+  }
+  .groupHeader {
+    padding: 7px 14px;
+  }
+  .playerRow {
+    padding: 11px 14px;
+  }
 }

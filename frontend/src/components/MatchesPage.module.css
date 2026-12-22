@@ -181,32 +181,32 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 12px;
 }
 
 .card {
   background: var(--surface-card);
   border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
   box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   cursor: pointer;
   text-align: left;
   transition: border-color 0.18s ease, background-color 0.26s ease;
 }
 
 .carouselCard {
-  flex: 0 0 385px;
+  flex: 0 0 288px;
   scroll-snap-align: start;
 }
 
 @media (max-width: 600px) {
   .carouselCard {
-    flex: 0 0 300px;
+    flex: 0 0 260px;
   }
 }
 
@@ -224,32 +224,32 @@
 
 .formatBadge {
   font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: 0.6rem;
   font-weight: 600;
   color: var(--on-tertiary-container);
   background: var(--tertiary-container);
-  padding: 2px 8px;
+  padding: 2px 7px;
   border-radius: var(--radius-pill);
 }
 
 .livePill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: 0.59rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  padding: 2px 9px;
+  padding: 2px 7px;
   border-radius: var(--radius-pill);
   background: #d92d20;
   color: #ffffff;
 }
 
 .liveDot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: #ffffff;
   animation: blink 1.4s infinite;
@@ -262,10 +262,10 @@
 
 .statusPill {
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: 0.59rem;
   font-weight: 600;
   text-transform: uppercase;
-  padding: 2px 8px;
+  padding: 2px 7px;
   border-radius: var(--radius-pill);
   background: var(--surface-container);
   color: var(--outline);
@@ -274,10 +274,10 @@
 .cardTitle {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.03rem;
+  font-size: 0.85rem;
   font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -287,28 +287,28 @@
 .teamsBlock {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .teamRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 
 .teamLeft {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-weight: 700;
-  font-size: 0.85rem;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.78rem;
   color: var(--text-primary);
 }
 
 .scoreText {
   font-family: var(--font-display);
-  font-size: 1.18rem;
+  font-size: 0.92rem;
   font-weight: 800;
   color: var(--inverse-surface);
   font-variant-numeric: tabular-nums;
@@ -316,29 +316,29 @@
 
 .overText {
   font-family: var(--font-mono);
-  font-size: 0.69rem;
+  font-size: 0.63rem;
   color: var(--outline);
-  margin-left: 5px;
+  margin-left: 4px;
 }
 
 .liveInfoBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
-  padding: 5px 9px;
+  padding: 4px 7px;
   border-radius: var(--radius-sm);
   background: var(--surface);
   border: 1px solid var(--outline-variant);
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   font-weight: 600;
   color: var(--text-primary);
 }
 
 .liveRate {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.62rem;
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -347,12 +347,12 @@
   display: inline-flex;
   align-items: center;
   width: fit-content;
-  padding: 3px 9px;
+  padding: 2px 7px;
   border-radius: var(--radius-sm);
   background: var(--secondary-container);
   color: var(--on-secondary-container);
   border: 1px solid rgba(0, 130, 84, 0.22);
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   font-weight: 700;
 }
 
@@ -362,19 +362,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 
 .secondaryAction {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
+  gap: 4px;
+  padding: 4px 8px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--outline-variant);
   background: var(--surface-card);
   color: var(--text-primary);
-  font-size: 0.72rem;
+  font-size: 0.67rem;
   font-weight: 600;
   cursor: pointer;
   transition: var(--theme-transition);
@@ -390,12 +390,12 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 11px;
+  padding: 4px 9px;
   border-radius: var(--radius-sm);
   border: none;
   background: var(--primary);
   color: #ffffff;
-  font-size: 0.72rem;
+  font-size: 0.67rem;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.16s ease;
@@ -409,12 +409,12 @@
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   background: none;
   border: none;
-  padding: 4px 0;
+  padding: 2px 0;
   color: var(--primary);
-  font-size: 0.8rem;
+  font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
 }

@@ -289,6 +289,26 @@ async function main() {
       teamACode: 'IND',
       teamBCode: 'ENG',
     },
+    {
+      id: 'ind-pak-t20',
+      title: 'India vs Pakistan — Asia Rivalry',
+      format: MatchFormat.T20,
+      oversPerInnings: 20,
+      status: MatchStatus.upcoming,
+      isDemo: false,
+      teamACode: 'IND',
+      teamBCode: 'PAK',
+    },
+    {
+      id: 'aus-sa-odi',
+      title: 'Australia vs South Africa — 3rd ODI',
+      format: MatchFormat.ODI,
+      oversPerInnings: 50,
+      status: MatchStatus.upcoming,
+      isDemo: false,
+      teamACode: 'AUS',
+      teamBCode: 'SA',
+    },
   ];
 
   for (const m of matchConfigs) {
