@@ -790,7 +790,9 @@ export default function App() {
 
                 <div className={styles.grid}>
                   <div>
-                    {activeTab === 'commentary' && <BallFeed balls={recentBalls} />}
+                    {activeTab === 'commentary' && (
+                      <BallFeed balls={recentBalls} details={details} />
+                    )}
                     {activeTab === 'scorecard' && (
                   <Scorecard details={details} recentBalls={recentBalls} />
                 )}
