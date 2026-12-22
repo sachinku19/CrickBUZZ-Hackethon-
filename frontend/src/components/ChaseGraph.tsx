@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { TrendingUp } from 'lucide-react';
-import { fetchBallsSince } from '../api/client.ts';
+import { useMatchBalls } from '../hooks/useMatchBalls.ts';
 import type { BallEvent, MatchDetailsResponse } from '../types/match.ts';
 import styles from './ChaseGraph.module.css';
 
@@ -33,15 +33,6 @@ interface InningsSeries {
   totalRuns: number;
   totalWickets: number;
   maxOverProgress: number;
-}
-
-const matchBallsCache = new Map<string, BallEvent[]>();
-
-function mergeBallsBySeq(base: BallEvent[], incoming: BallEvent[]): BallEvent[] {
-  const bySeq = new Map<number, BallEvent>();
-  for (const b of base) bySeq.set(b.seq, b);
-  for (const b of incoming) bySeq.set(b.seq, b);
-  return Array.from(bySeq.values()).sort((a, b) => a.seq - b.seq);
 }
 
 function buildInningsSeries(balls: BallEvent[], innings: 1 | 2, maxOvers: number): InningsSeries {
@@ -122,68 +113,14 @@ function computeNiceYMax(rawMax: number): { yMax: number; ticks: number[] } {
 
 export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
   const { match, scoreboard } = details;
-  const [loadedBalls, setLoadedBalls] = useState<BallEvent[]>(() =>
-    mergeBallsBySeq(matchBallsCache.get(match.id) ?? [], recentBalls)
-  );
-  const [loading, setLoading] = useState<boolean>(() => !matchBallsCache.has(match.id));
+  const { balls: loadedBalls, loading } = useMatchBalls(match.id, match.lastSeq, recentBalls);
   const [hoverOver, setHoverOver] = useState<number | null>(null);
   const [activeWicket, setActiveWicket] = useState<WicketMarker | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    const cached = matchBallsCache.get(match.id) ?? [];
-    setLoadedBalls(mergeBallsBySeq(cached, recentBalls));
     setHoverOver(null);
     setActiveWicket(null);
-
-    async function loadFullHistory() {
-      const existing = matchBallsCache.get(match.id) ?? [];
-      let since = existing.length > 0 ? existing[existing.length - 1].seq : 0;
-      let acc = existing;
-
-      // Skip network fetch if cache already reaches match.lastSeq
-      if (since >= match.lastSeq && acc.length > 0) {
-        setLoading(false);
-        return;
-      }
-
-      if (acc.length === 0) setLoading(true);
-      try {
-        while (!cancelled) {
-          const { balls } = await fetchBallsSince(match.id, since, 500);
-          if (cancelled || balls.length === 0) break;
-          acc = mergeBallsBySeq(acc, balls);
-          since = balls[balls.length - 1].seq;
-          if (balls.length < 500) break;
-        }
-        if (!cancelled) {
-          matchBallsCache.set(match.id, acc);
-          setLoadedBalls((prev) => mergeBallsBySeq(prev, acc));
-        }
-      } catch {
-        // Keep whatever balls we already have from recentBalls/cache
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    void loadFullHistory();
-    return () => {
-      cancelled = true;
-    };
-    // Only re-fetch full history when match changes or a gap appears
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [match.id]);
-
-  // Continuously merge live WebSocket balls into the graph & module cache
-  useEffect(() => {
-    if (recentBalls.length === 0) return;
-    setLoadedBalls((prev) => {
-      const merged = mergeBallsBySeq(prev, recentBalls);
-      matchBallsCache.set(match.id, merged);
-      return merged;
-    });
-  }, [match.id, recentBalls]);
 
   const inn1Team =
     match.currentInnings === 2

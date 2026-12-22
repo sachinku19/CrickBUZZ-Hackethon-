@@ -5,6 +5,7 @@ import {
   Award,
   ClipboardList,
   LayoutGrid,
+  ListOrdered,
   LogIn,
   LogOut,
   MessageSquare,
@@ -38,6 +39,7 @@ import { ChaseGraph } from './components/ChaseGraph.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
 import { MatchesPage, type FormatFilter, type StatusFilter } from './components/MatchesPage.tsx';
 import { NewsArticlePage } from './components/NewsArticlePage.tsx';
+import { OversPanel } from './components/OversPanel.tsx';
 import { PredictionsPanel } from './components/PredictionsPanel.tsx';
 import { Scorecard } from './components/Scorecard.tsx';
 import { Scoreboard, type ScoreboardCelebration } from './components/Scoreboard.tsx';
@@ -59,7 +61,7 @@ import type {
 } from './types/match.ts';
 import styles from './App.module.css';
 
-type TabKey = 'commentary' | 'scorecard' | 'squads' | 'graph' | 'predict' | 'chat' | 'ask' | 'admin';
+type TabKey = 'commentary' | 'scorecard' | 'overs' | 'squads' | 'graph' | 'predict' | 'chat' | 'ask' | 'admin';
 
 function readMatchIdFromUrl(): string | null {
   const params = new URLSearchParams(window.location.search);
@@ -511,6 +513,7 @@ export default function App() {
   const tabs: Array<{ key: TabKey; label: string; icon: ReactNode }> = [
     { key: 'commentary', label: 'Live', icon: <Activity size={14} aria-hidden="true" /> },
     { key: 'scorecard', label: 'Scorecard', icon: <ClipboardList size={14} aria-hidden="true" /> },
+    { key: 'overs', label: 'Overs', icon: <ListOrdered size={14} aria-hidden="true" /> },
     { key: 'squads', label: 'Squads', icon: <Users size={14} aria-hidden="true" /> },
     { key: 'graph', label: 'Chase Graph', icon: <TrendingUp size={14} aria-hidden="true" /> },
     { key: 'predict', label: 'Predict', icon: <Target size={14} aria-hidden="true" /> },
@@ -797,6 +800,9 @@ export default function App() {
                     {activeTab === 'scorecard' && (
                   <Scorecard details={details} recentBalls={recentBalls} />
                 )}
+                    {activeTab === 'overs' && (
+                      <OversPanel details={details} recentBalls={recentBalls} />
+                    )}
                     {activeTab === 'squads' && <SquadsPanel details={details} />}
                     {activeTab === 'graph' && (
                       <ChaseGraph details={details} recentBalls={recentBalls} />
