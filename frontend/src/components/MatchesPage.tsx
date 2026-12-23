@@ -90,7 +90,7 @@ export function MatchesPage({
   function scrollCarousel(direction: -1 | 1) {
     const el = trackRef.current;
     if (!el) return;
-    el.scrollBy({ left: direction * 302, behavior: 'smooth' });
+    el.scrollBy({ left: direction * 328, behavior: 'smooth' });
   }
 
   return (
@@ -216,7 +216,7 @@ export function MatchesPage({
                   <div className={styles.teamsBlock}>
                     <div className={styles.teamRow}>
                       <span className={styles.teamLeft}>
-                        <Avatar name={m.teamA.code} imageUrl={m.teamA.logoUrl} size={20} tone="tertiary" />
+                        <Avatar name={m.teamA.code} imageUrl={m.teamA.logoUrl} size={22} tone="tertiary" />
                         <span>{m.teamA.name}</span>
                       </span>
                       <span className={styles.scoreText}>
@@ -234,7 +234,7 @@ export function MatchesPage({
 
                     <div className={styles.teamRow}>
                       <span className={styles.teamLeft}>
-                        <Avatar name={m.teamB.code} imageUrl={m.teamB.logoUrl} size={20} tone="primary" />
+                        <Avatar name={m.teamB.code} imageUrl={m.teamB.logoUrl} size={22} tone="primary" />
                         <span>{m.teamB.name}</span>
                       </span>
                       <span className={styles.scoreText}>

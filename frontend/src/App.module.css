@@ -16,18 +16,25 @@
 }
 
 .chromeFixedHidden {
-  transform: translate3d(0, -44px, 0);
+  transform: translate3d(0, -54px, 0);
 }
 
-.chromeSpacer {
-  height: 95px;
+.chromeSpacerHome {
+  height: 54px;
+  flex-shrink: 0;
+}
+
+.chromeSpacerMatch {
+  height: 100px;
   flex-shrink: 0;
 }
 
 .headerWrap {
-  height: 44px;
-  overflow: hidden;
-  background: var(--surface-card);
+  height: 54px;
+  overflow: visible;
+  background: var(--nav-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--hairline);
   transition: var(--theme-transition);
 }
@@ -35,20 +42,50 @@
 .topbar {
   width: 100%;
   max-width: 100%;
-  height: 43px;
+  height: 53px;
   margin: 0 auto;
   padding: 0 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
 }
 
 .brandGroup {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
   min-width: 0;
+  flex-shrink: 0;
+}
+
+.navInlineFilters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+
+.navInlineFilters::-webkit-scrollbar {
+  display: none;
+}
+
+.navDivider {
+  width: 1px;
+  height: 20px;
+  background: var(--hairline);
+  flex-shrink: 0;
+}
+
+@media (max-width: 980px) {
+  .navInlineFilters {
+    display: none;
+  }
+  .refreshLabel {
+    display: none;
+  }
 }
 
 .brand {
@@ -74,9 +111,9 @@
 }
 
 .brandLogo {
-  height: 30px;
+  height: 34px;
   width: auto;
-  max-width: 128px;
+  max-width: 140px;
   object-fit: contain;
   display: block;
   flex-shrink: 0;
@@ -84,8 +121,8 @@
 
 @media (max-width: 560px) {
   .brandLogo {
-    height: 26px;
-    max-width: 110px;
+    height: 28px;
+    max-width: 112px;
   }
 }
 
@@ -643,7 +680,7 @@
 
 .matchTabsBar {
   position: sticky;
-  top: 95px;
+  top: 100px;
   z-index: 35;
   display: flex;
   align-items: center;
@@ -660,7 +697,7 @@
 }
 
 .matchTabsBarCompact {
-  top: 51px;
+  top: 46px;
 }
 
 .matchTabsBar::-webkit-scrollbar {

@@ -766,85 +766,60 @@ export default function App() {
 
   return (
     <div className={styles.page}>
-      <div className={`${styles.chromeFixed} ${headerHidden ? styles.chromeFixedHidden : ''}`}>
+      <div
+        className={`${styles.chromeFixed} ${
+          headerHidden && selectedMatchId ? styles.chromeFixedHidden : ''
+        }`}
+      >
         <header className={styles.headerWrap}>
-        <div className={styles.topbar}>
-          <div className={styles.brandGroup}>
-            <button
-              type="button"
-              className={styles.brand}
-              onClick={() => navigateToMatch(null)}
-              aria-label="Go to all matches"
-            >
-              <img
-                src="/krikbuzz-logo.png"
-                alt="KrikBuzz"
-                className={styles.brandLogo}
-              />
-              <h1 className="sr-only">KrikBuzz</h1>
-            </button>
-          </div>
-
-          <div className={styles.authArea}>
-            <button
-              type="button"
-              className={styles.themeIconBtn}
-              onClick={() => setPreference(resolvedTheme === 'dark' ? 'light' : 'dark')}
-              aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              title={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            >
-              {resolvedTheme === 'dark' ? (
-                <Sun size={14} aria-hidden="true" />
-              ) : (
-                <Moon size={14} aria-hidden="true" />
-              )}
-            </button>
-
-            {user ? (
-              <>
-                <span className={styles.userChip} title={user.email}>
-                  <Avatar name={user.name} imageUrl={user.avatarUrl} size={20} tone="secondary" />
-                  <span className={styles.userName}>{user.name}</span>
-                  <span className={styles.roleTag}>{user.role}</span>
-                </span>
-                <button type="button" className={styles.logoutBtn} onClick={logout}>
-                  <LogOut size={12} aria-hidden="true" />
-                  Logout
-                </button>
-              </>
-            ) : (
-              <button type="button" className={styles.authBtn} onClick={() => setShowAuthModal(true)}>
-                <LogIn size={13} aria-hidden="true" />
-                Sign In
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <div className={styles.subNavWrap}>
-        {!selectedMatchId ? (
-          <nav className={styles.navPillBar} role="tablist" aria-label="Match centre navigation">
-            <div className={styles.navTabsLeft}>
+          <div className={styles.topbar}>
+            <div className={styles.brandGroup}>
               <button
                 type="button"
-                className={`${styles.tab} ${!selectedNewsId ? styles.tabActive : ''}`}
+                className={styles.brand}
                 onClick={() => navigateToMatch(null)}
+                aria-label="Go to all matches"
               >
-                <LayoutGrid size={14} aria-hidden="true" />
-                All Matches
+                <img
+                  src="/krikbuzz-logo.png"
+                  alt="KrikBuzz"
+                  className={styles.brandLogo}
+                />
+                <h1 className="sr-only">KrikBuzz</h1>
               </button>
 
-              {selectedNewsId && (
-                <span className={`${styles.tab} ${styles.tabActive}`} style={{ cursor: 'default' }}>
-                  <Newspaper size={14} aria-hidden="true" />
-                  Cricket News
-                </span>
+              {!selectedMatchId ? (
+                <div className={styles.navTabsLeft}>
+                  <button
+                    type="button"
+                    className={`${styles.tab} ${!selectedNewsId ? styles.tabActive : ''}`}
+                    onClick={() => navigateToMatch(null)}
+                  >
+                    <LayoutGrid size={14} aria-hidden="true" />
+                    All Matches
+                  </button>
+
+                  {selectedNewsId && (
+                    <span className={`${styles.tab} ${styles.tabActive}`} style={{ cursor: 'default' }}>
+                      <Newspaper size={14} aria-hidden="true" />
+                      Cricket News
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.backBtn}
+                  onClick={() => navigateToMatch(null)}
+                >
+                  <ArrowLeft size={14} aria-hidden="true" />
+                  Back to Matches
+                </button>
               )}
             </div>
 
-            {!selectedNewsId && (
-              <div className={styles.navRightFilters}>
+            {!selectedMatchId && !selectedNewsId && (
+              <div className={styles.navInlineFilters}>
                 <div className={styles.pillGroup} role="group" aria-label="Filter by status">
                   {(['all', 'live', 'upcoming', 'completed'] as StatusFilter[]).map((s) => (
                     <button
@@ -859,6 +834,8 @@ export default function App() {
                   ))}
                 </div>
 
+                <span className={styles.navDivider} aria-hidden="true" />
+
                 <div className={styles.pillGroup} role="group" aria-label="Filter by format">
                   {(['ALL', 'T20', 'ODI', 'TEST'] as FormatFilter[]).map((f) => (
                     <button
@@ -872,7 +849,11 @@ export default function App() {
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
 
+            <div className={styles.authArea}>
+              {!selectedMatchId && !selectedNewsId && (
                 <button
                   type="button"
                   className={styles.refreshBtn}
@@ -884,17 +865,49 @@ export default function App() {
                   disabled={matchesLoading}
                 >
                   <RefreshCw size={12} aria-hidden="true" />
-                  Refresh
+                  <span className={styles.refreshLabel}>Refresh</span>
                 </button>
-              </div>
-            )}
-          </nav>
-        ) : (
-          <div className={styles.matchStrip} aria-label="Switch matches">
-            <button type="button" className={styles.backBtn} onClick={() => navigateToMatch(null)}>
-              <ArrowLeft size={14} aria-hidden="true" />
-              Back to Matches
-            </button>
+              )}
+
+              <button
+                type="button"
+                className={styles.themeIconBtn}
+                onClick={() => setPreference(resolvedTheme === 'dark' ? 'light' : 'dark')}
+                aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                title={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              >
+                {resolvedTheme === 'dark' ? (
+                  <Sun size={15} aria-hidden="true" />
+                ) : (
+                  <Moon size={15} aria-hidden="true" />
+                )}
+              </button>
+
+              {user ? (
+                <>
+                  <span className={styles.userChip} title={user.email}>
+                    <Avatar name={user.name} imageUrl={user.avatarUrl} size={20} tone="secondary" />
+                    <span className={styles.userName}>{user.name}</span>
+                    <span className={styles.roleTag}>{user.role}</span>
+                  </span>
+                  <button type="button" className={styles.logoutBtn} onClick={logout}>
+                    <LogOut size={12} aria-hidden="true" />
+                    Logout
+                  </button>
+                </>
+              ) : (
+                <button type="button" className={styles.authBtn} onClick={() => setShowAuthModal(true)}>
+                  <LogIn size={13} aria-hidden="true" />
+                  Sign In
+                </button>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {selectedMatchId && (
+          <div className={styles.subNavWrap}>
+            <div className={styles.matchStrip} aria-label="Switch matches">
             {matches.map((m) => {
               const chipLive = m.status === 'live' || m.status === 'innings_break';
               return (
@@ -924,11 +937,14 @@ export default function App() {
                 </button>
               );
             })}
+            </div>
           </div>
         )}
       </div>
-      </div>
-      <div className={styles.chromeSpacer} aria-hidden="true" />
+      <div
+        className={selectedMatchId ? styles.chromeSpacerMatch : styles.chromeSpacerHome}
+        aria-hidden="true"
+      />
 
       <main className={styles.shell}>
         {!selectedMatchId && selectedNewsId ? (

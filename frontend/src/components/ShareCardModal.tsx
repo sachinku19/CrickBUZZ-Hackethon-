@@ -92,10 +92,10 @@ export function ShareCardModal({ details, onClose }: ShareCardModalProps) {
 
     // Brand header
     ctx.fillStyle = '#ffffff';
-    ctx.font = '800 38px Inter, system-ui, sans-serif';
+    ctx.font = "800 38px 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif";
     ctx.fillText('KrikBuzz', 64, 82);
     ctx.fillStyle = '#6ee7b7';
-    ctx.font = '600 18px Inter, system-ui, sans-serif';
+    ctx.font = "600 18px 'Inter', system-ui, sans-serif";
     ctx.fillText('LIVE MATCH CENTRE', 64, 112);
 
     // Status pill
