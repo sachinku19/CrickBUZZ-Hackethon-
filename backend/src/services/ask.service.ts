@@ -41,7 +41,7 @@ export function buildGroundedSnapshot(
   const latestBall = recentBalls[0];
   const lastBallSummary = latestBall
     ? latestBall.commentary ??
-      `${latestBall.over}.${latestBall.ballInOver} ${latestBall.bowler.name} to ${latestBall.striker.name}: ${latestBall.totalRuns} run(s)${latestBall.isWicket ? ` (WICKET: ${latestBall.wicketType})` : ''}`
+      `${Math.max(0, latestBall.over - 1)}.${latestBall.ballInOver} ${latestBall.bowler.name} to ${latestBall.striker.name}: ${latestBall.totalRuns} run(s)${latestBall.isWicket ? ` (WICKET: ${latestBall.wicketType})` : ''}`
     : null;
 
   return {

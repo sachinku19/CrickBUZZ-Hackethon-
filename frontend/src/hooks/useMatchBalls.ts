@@ -9,7 +9,17 @@ function mergeBallsBySeq(base: BallEvent[], incoming: BallEvent[]): BallEvent[] 
   const bySeq = new Map<number, BallEvent>();
   for (const b of base) bySeq.set(b.seq, b);
   for (const b of incoming) bySeq.set(b.seq, b);
-  return Array.from(bySeq.values()).sort((a, b) => a.seq - b.seq);
+  const sorted = Array.from(bySeq.values()).sort((a, b) => a.seq - b.seq);
+  // If a demo match looped back to Innings 1 / an earlier over with higher seq, keep only the latest run.
+  let startIdx = 0;
+  for (let i = 1; i < sorted.length; i += 1) {
+    const prev = sorted[i - 1]!;
+    const curr = sorted[i]!;
+    if (curr.innings < prev.innings || (curr.innings === prev.innings && curr.over < prev.over)) {
+      startIdx = i;
+    }
+  }
+  return startIdx > 0 ? sorted.slice(startIdx) : sorted;
 }
 
 /**

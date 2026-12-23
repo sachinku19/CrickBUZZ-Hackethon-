@@ -2,7 +2,7 @@
   background: var(--surface-card);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-lg);
-  padding: 18px 20px;
+  padding: 13px 16px;
   box-shadow: var(--shadow-card);
   transition: var(--theme-transition);
 }
@@ -12,29 +12,29 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 12px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid var(--outline-variant);
+  padding-bottom: 9px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--hairline);
 }
 
 .title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: 0.94rem;
   font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--text-primary);
 }
 
 .count {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
+  font-weight: 600;
   color: var(--outline);
-  background: var(--surface-container);
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
+  letter-spacing: 0.03em;
 }
 
 .list {

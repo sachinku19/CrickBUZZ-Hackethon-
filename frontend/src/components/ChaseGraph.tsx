@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { BarChart3, Gauge, TrendingUp, Users } from 'lucide-react';
 import { useMatchBalls } from '../hooks/useMatchBalls.ts';
 import type { BallEvent, MatchDetailsResponse } from '../types/match.ts';
+import { formatBallOver } from '../utils/formatOver.ts';
 import { CricketLoader } from './CricketLoader.tsx';
 import styles from './ChaseGraph.module.css';
 
@@ -138,7 +139,7 @@ function buildWinProbTimeline(
     const pt: WinProbPoint = {
       index: i + 1,
       inn1Pct,
-      overLabel: `Inn ${b.innings} · ${b.over}.${b.ballInOver}`,
+      overLabel: `Inn ${b.innings} · ${formatBallOver(b.over, b.ballInOver)}`,
       scoreLabel: isInn1 ? `${inn1Code} ${inn1Runs}/${inn1Wkts}` : `${inn2Code} ${inn2Runs}/${inn2Wkts}`,
       isWicket: b.isWicket,
       delta,
@@ -191,7 +192,7 @@ function buildInningsSeries(balls: BallEvent[], innings: 1 | 2, maxOvers: number
         overProgress,
         runs: cumRuns,
         wickets: cumWickets,
-        overLabel: `${ball.over}.${ball.ballInOver}`,
+        overLabel: formatBallOver(ball.over, ball.ballInOver),
         batterName: ball.striker.name,
         bowlerName: ball.bowler.name,
         wicketType: ball.wicketType,

@@ -3,12 +3,12 @@ import {
   Bell,
   BellOff,
   RefreshCw,
-  Share2,
   Volume2,
   VolumeX,
   WifiOff,
 } from 'lucide-react';
 import type { BallEvent, MatchDetailsResponse } from '../types/match.ts';
+import { formatBallOver } from '../utils/formatOver.ts';
 import type { SocketStatus } from '../hooks/useMatchSocket.ts';
 import { AnimatedNumber } from './AnimatedNumber.tsx';
 import { Avatar } from './Avatar.tsx';
@@ -33,10 +33,8 @@ interface ScoreboardProps {
   celebration: ScoreboardCelebration | null;
   onToggleNotifications: () => void;
   onToggleVoice: () => void;
-  onSimulateReconnect: () => void;
   onReact: (emoji: string) => void;
   onSelectPlayer?: (playerId: number) => void;
-  onOpenShare?: () => void;
 }
 
 function cleanBallCommentary(text: string): string {
@@ -61,22 +59,6 @@ export function ballBadgeClass(ball: BallEvent): string {
   return `${styles.pill} ${styles.pillRun}`;
 }
 
-function computeCurrentPartnership(
-  recentBalls: BallEvent[],
-  currentInnings: number
-): { runs: number; balls: number } {
-  let runs = 0;
-  let balls = 0;
-  // recentBalls is ordered newest-first (descending seq)
-  for (const ball of recentBalls) {
-    if (ball.innings !== currentInnings) continue;
-    if (ball.isWicket) break;
-    runs += ball.totalRuns;
-    if (ball.extraType !== 'wide') balls += 1;
-  }
-  return { runs, balls };
-}
-
 export function Scoreboard({
   details,
   recentBalls,
@@ -89,10 +71,8 @@ export function Scoreboard({
   celebration,
   onToggleNotifications,
   onToggleVoice,
-  onSimulateReconnect,
   onReact,
   onSelectPlayer,
-  onOpenShare,
 }: ScoreboardProps) {
   const { match, scoreboard } = details;
   const activeInn =
@@ -110,7 +90,8 @@ export function Scoreboard({
     arr.push(ball);
     overMap.set(ball.over, arr);
   }
-  const lastTwoOvers = Array.from(overMap.entries())
+  const MAX_RECENT_BALLS = 8;
+  const rawLastTwo = Array.from(overMap.entries())
     .sort((a, b) => a[0] - b[0])
     .slice(-2)
     .map(([overNumber, balls]) => ({
@@ -118,6 +99,25 @@ export function Scoreboard({
       balls,
       runs: balls.reduce((sum, b) => sum + b.totalRuns, 0),
     }));
+
+  // Progressively trim oldest balls from the previous over as the current over fills
+  // so both recent overs and Live Reactions stay on a single clean row.
+  const lastTwoOvers = (() => {
+    if (rawLastTwo.length < 2) {
+      return rawLastTwo.map((ov) => ({ ...ov, trimmed: false }));
+    }
+    const prev = rawLastTwo[0]!;
+    const curr = rawLastTwo[1]!;
+    const budgetForPrev = MAX_RECENT_BALLS - curr.balls.length;
+    if (budgetForPrev <= 0) {
+      return [{ ...curr, trimmed: false }];
+    }
+    const trimmed = prev.balls.length > budgetForPrev;
+    return [
+      { ...prev, balls: trimmed ? prev.balls.slice(-budgetForPrev) : prev.balls, trimmed },
+      { ...curr, trimmed: false },
+    ];
+  })();
 
   const strikerStat = latestBall
     ? activeInn.batterStats.find((b) => b.playerId === latestBall.striker.id)
@@ -157,8 +157,6 @@ export function Scoreboard({
           imageUrl: fallbackPrevStat.imageUrl,
         }
       : null;
-
-  const partnership = computeCurrentPartnership(recentBalls, match.currentInnings);
 
   const isLive = match.status === 'live' || match.status === 'innings_break';
   const projectedScore =
@@ -200,13 +198,19 @@ export function Scoreboard({
     scoreboard.innings2.legalBalls > 0 ||
     scoreboard.innings2.runs > 0;
 
+  const ordinalOver = (n: number) => {
+    const s = ['th', 'st', 'nd', 'rd'];
+    const v = n % 100;
+    return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`;
+  };
+
   const eventBannerText = latestBall
     ? latestBall.isWicket
-      ? `OUT! · ${latestBall.over}th Over`
+      ? `OUT! · ${ordinalOver(latestBall.over)} Over`
       : latestBall.runsOffBat === 6
-        ? `SIX! · ${latestBall.over}th Over`
+        ? `SIX! · ${ordinalOver(latestBall.over)} Over`
         : latestBall.runsOffBat === 4
-          ? `FOUR! · ${latestBall.over}th Over`
+          ? `FOUR! · ${ordinalOver(latestBall.over)} Over`
           : `Over ${latestBall.over} · Ball ${latestBall.ballInOver} · ${ballBadgeLabel(latestBall)} run${latestBall.totalRuns === 1 ? '' : 's'}`
     : null;
 
@@ -377,7 +381,7 @@ export function Scoreboard({
                     <span className={styles.eventSub}>
                       {celebration.kind === 'wicket'
                         ? celebration.ball.wicketType?.replace('_', ' ') ?? 'wicket'
-                        : `OV ${celebration.ball.over}.${celebration.ball.ballInOver}`}
+                        : `OV ${formatBallOver(celebration.ball.over, celebration.ball.ballInOver)}`}
                     </span>
                   </div>
                 </div>
@@ -396,22 +400,36 @@ export function Scoreboard({
               ) : null}
             </div>
 
-            <div className={styles.inlineMetrics}>
-              <div className={styles.metricCol}>
-                <span className={styles.statLabel}>Partnership</span>
-                <span className={styles.statValue}>
-                  <AnimatedNumber
-                    value={partnership.runs}
-                    resetKey={`${match.id}-${match.currentInnings}`}
-                  />{' '}
-                  (
-                  <AnimatedNumber
-                    value={partnership.balls}
-                    resetKey={`${match.id}-${match.currentInnings}`}
-                  />
-                  b)
-                </span>
-              </div>
+            <div className={styles.actions}>
+              {voiceSupported && (
+                <button
+                  type="button"
+                  className={`${styles.actionBtn} ${voiceEnabled ? styles.actionBtnActive : ''}`}
+                  onClick={onToggleVoice}
+                  aria-pressed={voiceEnabled}
+                  title="Toggle spoken live ball commentary"
+                >
+                  {voiceEnabled ? (
+                    <Volume2 size={13} aria-hidden="true" />
+                  ) : (
+                    <VolumeX size={13} aria-hidden="true" />
+                  )}
+                  {voiceEnabled ? 'Voice On' : 'Voice'}
+                </button>
+              )}
+              <button
+                type="button"
+                className={`${styles.actionBtn} ${notificationsEnabled ? styles.actionBtnActive : ''}`}
+                onClick={onToggleNotifications}
+                aria-pressed={notificationsEnabled}
+              >
+                {notificationsEnabled ? (
+                  <Bell size={13} aria-hidden="true" />
+                ) : (
+                  <BellOff size={13} aria-hidden="true" />
+                )}
+                {notificationsEnabled ? 'Wicket Alerts On' : 'Wicket Alerts'}
+              </button>
             </div>
           </div>
 
@@ -668,11 +686,16 @@ export function Scoreboard({
                         <span className={styles.overRuns}>{ov.runs}r</span>
                       </span>
                       <div className={styles.overBalls}>
+                        {ov.trimmed && (
+                          <span className={styles.trimEllipsis} aria-hidden="true" title="Earlier balls hidden">
+                            …
+                          </span>
+                        )}
                         {ov.balls.map((ball) => (
                           <span
                             key={ball.seq}
                             className={ballBadgeClass(ball)}
-                            title={`Ov ${ball.over}.${ball.ballInOver} · ${ball.bowler.name} to ${ball.striker.name}`}
+                            title={`Ov ${formatBallOver(ball.over, ball.ballInOver)} · ${ball.bowler.name} to ${ball.striker.name}`}
                           >
                             {ballBadgeLabel(ball)}
                           </span>
@@ -684,61 +707,6 @@ export function Scoreboard({
               )}
             </div>
 
-            <div className={styles.actions}>
-              {voiceSupported && (
-                <button
-                  type="button"
-                  className={`${styles.actionBtn} ${voiceEnabled ? styles.actionBtnActive : ''}`}
-                  onClick={onToggleVoice}
-                  aria-pressed={voiceEnabled}
-                  title="Toggle spoken live ball commentary"
-                >
-                  {voiceEnabled ? (
-                    <Volume2 size={13} aria-hidden="true" />
-                  ) : (
-                    <VolumeX size={13} aria-hidden="true" />
-                  )}
-                  {voiceEnabled ? 'Voice On' : 'Voice'}
-                </button>
-              )}
-              <button
-                type="button"
-                className={`${styles.actionBtn} ${notificationsEnabled ? styles.actionBtnActive : ''}`}
-                onClick={onToggleNotifications}
-                aria-pressed={notificationsEnabled}
-              >
-                {notificationsEnabled ? (
-                  <Bell size={13} aria-hidden="true" />
-                ) : (
-                  <BellOff size={13} aria-hidden="true" />
-                )}
-                {notificationsEnabled ? 'Wicket Alerts On' : 'Wicket Alerts'}
-              </button>
-              <button
-                type="button"
-                className={styles.actionBtn}
-                onClick={onSimulateReconnect}
-                disabled={wsStatus !== 'open'}
-              >
-                <RefreshCw size={13} aria-hidden="true" />
-                Refresh Feed
-              </button>
-              {onOpenShare && (
-                <button
-                  type="button"
-                  className={styles.actionBtn}
-                  onClick={onOpenShare}
-                  title="Generate shareable match scorecard image"
-                >
-                  <Share2 size={13} aria-hidden="true" />
-                  Share Card
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className={styles.reactionsStrip}>
-            <span className={styles.reactionsLabel}>Live Reactions</span>
             <LiveReactionsBar disabled={wsStatus !== 'open'} onReact={onReact} />
           </div>
         </div>

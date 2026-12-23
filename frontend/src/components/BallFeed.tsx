@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { Activity, Sparkles } from 'lucide-react';
 import type { BallEvent, MatchDetailsResponse } from '../types/match.ts';
+import { formatBallOver } from '../utils/formatOver.ts';
 import styles from './BallFeed.module.css';
 
 interface BallFeedProps {
@@ -130,10 +131,10 @@ export function BallFeed({ balls, details }: BallFeedProps) {
     <section className={styles.card} aria-label="Ball-by-ball commentary">
       <div className={styles.header}>
         <h3 className={styles.title}>
-          <Activity size={17} color="var(--primary)" aria-hidden="true" />
+          <Activity size={14} color="var(--primary)" aria-hidden="true" />
           Ball-by-Ball Commentary
         </h3>
-        <span className={styles.count}>{balls.length} BALLS</span>
+        <span className={styles.count}>{balls.length} balls</span>
       </div>
 
       {balls.length === 0 ? (
@@ -197,7 +198,7 @@ export function BallFeed({ balls, details }: BallFeedProps) {
                 <li className={styles.item}>
                   <div className={styles.left}>
                     <span className={styles.overText}>
-                      {ball.over}.{ball.ballInOver}
+                      {formatBallOver(ball.over, ball.ballInOver)}
                     </span>
                     <span className={badge.className}>{badge.label}</span>
                   </div>

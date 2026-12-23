@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, ChevronDown, Clock, Newspaper } from 'lucide-react';
 import type { CricketNewsItem } from '../types/match.ts';
 import { Avatar } from './Avatar.tsx';
+import { NewsHeroMedia, upgradeFlagResolution } from './NewsHeroMedia.tsx';
 import styles from './NewsSection.module.css';
 
 interface NewsSectionProps {
@@ -11,7 +12,6 @@ interface NewsSectionProps {
 }
 
 type NewsFilter = 'all' | 'team' | 'player' | 'report';
-type BentoVariant = 'wideLeft' | 'wideRight' | 'feature' | 'trio' | 'quad';
 
 function formatRelativeTime(iso: string): string {
   const diffMin = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
@@ -22,65 +22,47 @@ function formatRelativeTime(iso: string): string {
 }
 
 /**
- * Assigns zigzag editorial row patterns (2 -> 3 -> 2 reversed -> 4)
- * while guaranteeing every row totals 12 columns without gaps.
+ * Distributes articles across an asymmetric 3-column (17.5% | 50% | 32.5%) layout:
+ * - Item 0 is always the large flagship story in the center column (50%).
+ * - Left column (17.5%, 30% narrower): 2 tall double-height 50/50 split cards.
+ * - Right column (32.5%, wider): 4 compact horizontal cards.
+ * - Additional loaded items cycle to keep all three columns balanced.
  */
-function buildBentoLayouts(count: number): BentoVariant[] {
-  const result: BentoVariant[] = new Array(count);
-  const pattern = [2, 3, 2, 4];
-  let idx = 0;
-  let step = 0;
-  let twoRowToggle = false;
+function distributeArticles(items: CricketNewsItem[]): {
+  left: CricketNewsItem[];
+  center: CricketNewsItem[];
+  right: CricketNewsItem[];
+} {
+  const left: CricketNewsItem[] = [];
+  const center: CricketNewsItem[] = [];
+  const right: CricketNewsItem[] = [];
 
-  while (idx < count) {
-    const remaining = count - idx;
-    const target = pattern[step % pattern.length];
-
-    if (remaining === 1) {
-      result[idx] = twoRowToggle ? 'wideRight' : 'wideLeft';
-      idx += 1;
-      break;
-    }
-
-    if (remaining === 2 || target === 2) {
-      if (!twoRowToggle) {
-        result[idx] = 'wideLeft';
-        result[idx + 1] = 'feature';
-      } else {
-        result[idx] = 'feature';
-        result[idx + 1] = 'wideRight';
-      }
-      twoRowToggle = !twoRowToggle;
-      idx += 2;
-    } else if (remaining === 3 || target === 3) {
-      result[idx] = 'trio';
-      result[idx + 1] = 'trio';
-      result[idx + 2] = 'trio';
-      idx += 3;
+  items.forEach((item, idx) => {
+    if (idx === 0) {
+      center.push(item);
+    } else if (idx === 1 || idx === 3) {
+      left.push(item);
+    } else if (idx === 2 || idx === 4 || idx === 5 || idx === 6) {
+      right.push(item);
     } else {
-      result[idx] = 'quad';
-      result[idx + 1] = 'quad';
-      result[idx + 2] = 'quad';
-      result[idx + 3] = 'quad';
-      idx += 4;
+      const slot = (idx - 7) % 6;
+      if (slot === 0 || slot === 4) left.push(item);
+      else if (slot === 3) center.push(item);
+      else right.push(item);
     }
+  });
 
-    step += 1;
-  }
-
-  return result;
+  return { left, center, right };
 }
 
-const VARIANT_CLASS: Record<BentoVariant, string> = {
-  wideLeft: styles.cardWideLeft,
-  wideRight: styles.cardWideRight,
-  feature: styles.cardFeature,
-  trio: styles.cardTrio,
-  quad: styles.cardQuad,
-};
+function getCategoryTextClass(category: CricketNewsItem['category']): string {
+  if (category === 'PLAYER SPOTLIGHT') return styles.sideKickerPlayer;
+  if (category === 'MATCH REPORT') return styles.sideKickerReport;
+  return '';
+}
 
-const INITIAL_VISIBLE_COUNT = 5; // First 2 editorial rows (2 + 3)
-const LOAD_MORE_STEP = 6; // Adds 2 more rows (e.g. 2 + 4)
+const INITIAL_VISIBLE_COUNT = 7; // 2 tall left + 1 large center + 4 wide right
+const LOAD_MORE_STEP = 6;
 
 export function NewsSection({ articles, loading, onOpenArticle }: NewsSectionProps) {
   const [filter, setFilter] = useState<NewsFilter>('all');
@@ -95,7 +77,229 @@ export function NewsSection({ articles, loading, onOpenArticle }: NewsSectionPro
 
   const visibleArticles = filtered.slice(0, visibleCount);
   const remainingCount = Math.max(0, filtered.length - visibleArticles.length);
-  const layouts = buildBentoLayouts(visibleArticles.length);
+  const { left, center, right } = distributeArticles(visibleArticles);
+  const onlyCenter = left.length === 0 && right.length === 0 && center.length > 0;
+
+  const handleCardKeyDown = (e: React.KeyboardEvent<HTMLElement>, articleId: string) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onOpenArticle(articleId);
+    }
+  };
+
+  const renderLeftCard = (item: CricketNewsItem) => {
+    const isPlayer = item.subjectType === 'player' && item.player;
+    const flagUrl = item.team.logoUrl ? upgradeFlagResolution(item.team.logoUrl) : null;
+
+    return (
+      <article
+        key={item.id}
+        role="button"
+        tabIndex={0}
+        className={styles.leftCard}
+        onClick={() => onOpenArticle(item.id)}
+        onKeyDown={(e) => handleCardKeyDown(e, item.id)}
+      >
+        {/* Top 50% — Image */}
+        <div className={styles.leftMedia}>
+          {isPlayer && item.player ? (
+            item.player.imageUrl ? (
+              <img
+                src={item.player.imageUrl}
+                alt={item.player.name}
+                className={styles.sidePlayerImg}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <div className={styles.sideFallback}>
+                <Avatar name={item.player.name} size={58} tone="secondary" />
+              </div>
+            )
+          ) : flagUrl ? (
+            <div className={styles.sideFlagStage}>
+              <img
+                src={flagUrl}
+                alt=""
+                aria-hidden="true"
+                className={styles.sideFlagBackdrop}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+              />
+              <img
+                src={flagUrl}
+                alt={`${item.team.name} flag`}
+                className={styles.sideFlagMain}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+          ) : (
+            <div className={styles.sideFallback}>
+              <Avatar name={item.team.code} size={52} tone="tertiary" />
+            </div>
+          )}
+        </div>
+
+        {/* Bottom 50% — Title, Description & Footer */}
+        <div className={styles.leftBody}>
+          <div className={styles.sideKickerRow}>
+            <span className={`${styles.sideKicker} ${getCategoryTextClass(item.category)}`}>
+              {isPlayer && item.player ? item.player.name : item.category}
+            </span>
+            {item.team.logoUrl && (
+              <img
+                src={item.team.logoUrl}
+                alt={item.team.code}
+                className={styles.miniFlag}
+                referrerPolicy="no-referrer"
+              />
+            )}
+          </div>
+
+          <h4 className={styles.leftHeadline}>{item.headline}</h4>
+          <p className={styles.leftSummary}>{item.summary}</p>
+
+          <div className={styles.sideFooter}>
+            <span className={styles.metaTime}>
+              <Clock size={11} aria-hidden="true" />
+              {formatRelativeTime(item.publishedAt)}
+            </span>
+            <span className={styles.readMoreCompact}>
+              Read <ArrowRight size={12} aria-hidden="true" />
+            </span>
+          </div>
+        </div>
+      </article>
+    );
+  };
+
+  const renderRightCard = (item: CricketNewsItem) => {
+    const isPlayer = item.subjectType === 'player' && item.player;
+
+    return (
+      <article
+        key={item.id}
+        role="button"
+        tabIndex={0}
+        className={styles.rightCard}
+        onClick={() => onOpenArticle(item.id)}
+        onKeyDown={(e) => handleCardKeyDown(e, item.id)}
+      >
+        <div className={styles.rightTop}>
+          {isPlayer && item.player ? (
+            <div className={styles.rightPlayerFrame}>
+              {item.player.imageUrl ? (
+                <img
+                  src={item.player.imageUrl}
+                  alt={item.player.name}
+                  className={styles.playerImg}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <Avatar name={item.player.name} size={46} tone="secondary" />
+              )}
+            </div>
+          ) : (
+            <div className={styles.rightFlagFrame}>
+              {item.team.logoUrl ? (
+                <img
+                  src={item.team.logoUrl}
+                  alt={`${item.team.name} flag`}
+                  className={styles.rightFlagImg}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <Avatar name={item.team.code} size={34} tone="tertiary" />
+              )}
+            </div>
+          )}
+
+          <div className={styles.rightMeta}>
+            <div className={styles.rightKickerLine}>
+              <span className={`${styles.sideKicker} ${getCategoryTextClass(item.category)}`}>
+                {item.category}
+              </span>
+              {isPlayer && item.team.logoUrl && (
+                <img
+                  src={item.team.logoUrl}
+                  alt={item.team.code}
+                  className={styles.miniFlag}
+                  referrerPolicy="no-referrer"
+                />
+              )}
+            </div>
+            <div className={styles.rightSubject}>
+              {isPlayer && item.player
+                ? `${item.player.name} · ${item.team.code}`
+                : `${item.team.name} (${item.team.code})`}
+            </div>
+            <h4 className={styles.rightHeadline}>{item.headline}</h4>
+          </div>
+        </div>
+
+        <p className={styles.rightSummary}>{item.summary}</p>
+
+        <div className={styles.sideFooter}>
+          <span className={styles.metaTime}>
+            <Clock size={11} aria-hidden="true" />
+            {formatRelativeTime(item.publishedAt)} · {item.readTime}
+          </span>
+          <span className={styles.readMoreCompact}>
+            Read <ArrowRight size={12} aria-hidden="true" />
+          </span>
+        </div>
+      </article>
+    );
+  };
+
+  const renderHeroCard = (item: CricketNewsItem, isPrimary: boolean) => {
+    const isPlayer = item.subjectType === 'player' && item.player;
+    const kickerText =
+      isPlayer && item.player
+        ? `${item.player.name} · ${item.team.name}`
+        : `${item.team.name} · ${item.category}`;
+
+    return (
+      <article
+        key={item.id}
+        role="button"
+        tabIndex={0}
+        className={`${styles.heroCard} ${isPrimary ? styles.heroPrimary : styles.heroSecondary}`}
+        onClick={() => onOpenArticle(item.id)}
+        onKeyDown={(e) => handleCardKeyDown(e, item.id)}
+      >
+        <div className={styles.heroKicker}>{kickerText}</div>
+
+        <NewsHeroMedia
+          item={item}
+          allArticles={articles}
+          variant={isPrimary ? 'hero' : 'compact'}
+        />
+
+        <div className={styles.heroBody}>
+          <h4 className={isPrimary ? styles.heroHeadline : styles.heroHeadlineCompact}>
+            {item.headline}
+          </h4>
+          <p className={isPrimary ? styles.heroSummary : styles.heroSummaryCompact}>
+            {item.summary}
+          </p>
+
+          <div className={styles.heroFooter}>
+            <span className={styles.metaTime}>
+              <Clock size={12} aria-hidden="true" />
+              {formatRelativeTime(item.publishedAt)} · {item.readTime}
+            </span>
+            <span className={styles.readMore}>
+              Read Story <ArrowRight size={13} aria-hidden="true" />
+            </span>
+          </div>
+        </div>
+      </article>
+    );
+  };
 
   return (
     <section className={styles.section} aria-label="Latest cricket news">
@@ -131,225 +335,61 @@ export function NewsSection({ articles, loading, onOpenArticle }: NewsSectionPro
       </div>
 
       {loading && articles.length === 0 ? (
-        <div className={styles.bentoGrid} aria-label="Loading cricket stories" aria-busy="true">
-          {[styles.cardWideLeft, styles.cardFeature, styles.cardTrio, styles.cardTrio, styles.cardTrio].map(
-            (spanClass, idx) => (
-              <div
-                key={idx}
-                className={`${styles.card} ${styles.skeletonCard} ${spanClass}`}
-              >
-                <span className="skeletonBlock" style={{ width: 110, height: 18, borderRadius: 999 }} />
-                <span className="skeletonBlock" style={{ width: '88%', height: 20 }} />
-                <span className="skeletonBlock" style={{ width: '65%', height: 14 }} />
-                <span className="skeletonBlock" style={{ width: '40%', height: 12, marginTop: 'auto' }} />
+        <div className={styles.editorialGrid} aria-label="Loading cricket stories" aria-busy="true">
+          <div className={styles.colSide}>
+            {[0, 1].map((i) => (
+              <div key={i} className={`${styles.leftCard} ${styles.skeletonLeft}`}>
+                <span className="skeletonBlock" style={{ width: '100%', height: '100%', borderRadius: 0 }} />
+                <div className={styles.leftBody}>
+                  <span className="skeletonBlock" style={{ width: '58%', height: 11 }} />
+                  <span className="skeletonBlock" style={{ width: '92%', height: 15 }} />
+                  <span className="skeletonBlock" style={{ width: '74%', height: 12 }} />
+                  <span className="skeletonBlock" style={{ width: '36%', height: 10, marginTop: 'auto' }} />
+                </div>
               </div>
-            )
-          )}
+            ))}
+          </div>
+
+          <div className={styles.colCenter}>
+            <div className={`${styles.heroCard} ${styles.heroPrimary} ${styles.skeletonHero}`}>
+              <span className="skeletonBlock" style={{ width: '38%', height: 12 }} />
+              <span className="skeletonBlock" style={{ width: '100%', flex: 1, minHeight: 380, borderRadius: 6 }} />
+              <div className={styles.heroBody}>
+                <span className="skeletonBlock" style={{ width: '88%', height: 22 }} />
+                <span className="skeletonBlock" style={{ width: '94%', height: 14 }} />
+                <span className="skeletonBlock" style={{ width: '62%', height: 14 }} />
+                <span className="skeletonBlock" style={{ width: '40%', height: 12, marginTop: 4 }} />
+              </div>
+            </div>
+          </div>
+
+          <div className={styles.colSide}>
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className={`${styles.rightCard} ${styles.skeletonRight}`}>
+                <span className="skeletonBlock" style={{ width: '64%', height: 13 }} />
+                <span className="skeletonBlock" style={{ width: '92%', height: 16 }} />
+                <span className="skeletonBlock" style={{ width: '78%', height: 12 }} />
+                <span className="skeletonBlock" style={{ width: '38%', height: 10, marginTop: 'auto' }} />
+              </div>
+            ))}
+          </div>
         </div>
       ) : filtered.length === 0 ? (
         <div className={styles.empty}>No news stories match this filter.</div>
       ) : (
         <>
-          <div className={styles.bentoGrid}>
-            {visibleArticles.map((item, idx) => {
-            const isPlayer = item.subjectType === 'player' && item.player;
-            const variant = layouts[idx] ?? 'trio';
-            const isWide = variant === 'wideLeft' || variant === 'wideRight';
-            const isFeature = variant === 'feature';
+          <div className={`${styles.editorialGrid} ${onlyCenter ? styles.editorialGridSingle : ''}`}>
+            {!onlyCenter && (
+              <div className={styles.colSide}>{left.map((item) => renderLeftCard(item))}</div>
+            )}
 
-            const visualBox = isPlayer && item.player ? (
-              <div className={isWide ? styles.widePlayerFrame : styles.playerFrame}>
-                {item.player.imageUrl ? (
-                  <img
-                    src={item.player.imageUrl}
-                    alt={item.player.name}
-                    className={styles.playerImg}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  <Avatar name={item.player.name} size={isWide ? 72 : 46} tone="secondary" />
-                )}
-              </div>
-            ) : (
-              <div className={isWide ? styles.wideFlagFrame : styles.flagFrame}>
-                {item.team.logoUrl ? (
-                  <img
-                    src={item.team.logoUrl}
-                    alt={`${item.team.name} flag`}
-                    className={styles.flagImg}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  <Avatar name={item.team.code} size={isWide ? 56 : 32} tone="tertiary" />
-                )}
-              </div>
-            );
+            <div className={`${styles.colCenter} ${center.length === 1 ? styles.colCenterSingle : ''}`}>
+              {center.map((item, idx) => renderHeroCard(item, idx === 0))}
+            </div>
 
-            return (
-              <article
-                key={item.id}
-                role="button"
-                tabIndex={0}
-                className={`${styles.card} ${VARIANT_CLASS[variant]}`}
-                onClick={() => onOpenArticle(item.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onOpenArticle(item.id);
-                  }
-                }}
-              >
-                {isWide ? (
-                  <div className={styles.wideLayout}>
-                    <div
-                      className={`${styles.wideMedia} ${
-                        variant === 'wideRight' ? styles.wideMediaRight : ''
-                      }`}
-                    >
-                      {visualBox}
-                      <span className={styles.wideSubjectCaption}>
-                        {isPlayer && item.player ? (
-                          <>
-                            {item.team.logoUrl && (
-                              <img
-                                src={item.team.logoUrl}
-                                alt={item.team.code}
-                                className={styles.miniFlag}
-                                referrerPolicy="no-referrer"
-                              />
-                            )}
-                            <span>
-                              {item.player.name} · {item.team.code}
-                            </span>
-                          </>
-                        ) : (
-                          <span>
-                            {item.team.name} ({item.team.code})
-                          </span>
-                        )}
-                      </span>
-                    </div>
-
-                    <div className={styles.wideContent}>
-                      <div className={styles.catRow}>
-                        <span
-                          className={`${styles.categoryTag} ${
-                            item.category === 'PLAYER SPOTLIGHT'
-                              ? styles.categoryPlayer
-                              : item.category === 'MATCH REPORT'
-                                ? styles.categoryReport
-                                : ''
-                          }`}
-                        >
-                          {item.category}
-                        </span>
-                      </div>
-
-                      <h4 className={`${styles.headline} ${styles.headlineWide}`}>
-                        {item.headline}
-                      </h4>
-                      <p className={`${styles.summary} ${styles.summaryWide}`}>
-                        {item.summary}
-                      </p>
-
-                      {item.highlights.length > 0 && (
-                        <div className={styles.highlightRow}>
-                          {item.highlights.slice(0, 2).map((h, hIdx) => (
-                            <span key={hIdx} className={styles.highlightChip}>
-                              {h}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-
-                      <div className={styles.footer}>
-                        <span className={styles.metaTime}>
-                          <Clock size={12} aria-hidden="true" />
-                          {formatRelativeTime(item.publishedAt)} · {item.readTime}
-                        </span>
-                        <span className={styles.readMore}>
-                          Read Story <ArrowRight size={13} aria-hidden="true" />
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <div className={styles.subjectRow}>
-                      {visualBox}
-                      <div className={styles.subjectMeta}>
-                        <div className={styles.catRow}>
-                          <span
-                            className={`${styles.categoryTag} ${
-                              item.category === 'PLAYER SPOTLIGHT'
-                                ? styles.categoryPlayer
-                                : item.category === 'MATCH REPORT'
-                                  ? styles.categoryReport
-                                  : ''
-                            }`}
-                          >
-                            {item.category}
-                          </span>
-                        </div>
-
-                        <div className={styles.subjectName}>
-                          {isPlayer && item.player ? (
-                            <>
-                              <span>{item.player.name}</span>
-                              {item.team.logoUrl && (
-                                <img
-                                  src={item.team.logoUrl}
-                                  alt={item.team.code}
-                                  className={styles.miniFlag}
-                                  referrerPolicy="no-referrer"
-                                />
-                              )}
-                              <span
-                                style={{
-                                  color: 'var(--outline)',
-                                  fontWeight: 500,
-                                  fontSize: '0.72rem',
-                                }}
-                              >
-                                {item.team.code}
-                              </span>
-                            </>
-                          ) : (
-                            <span>
-                              {item.team.name} ({item.team.code})
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <h4 className={`${styles.headline} ${isFeature ? styles.headlineFeature : ''}`}>
-                      {item.headline}
-                    </h4>
-                    <p className={styles.summary}>{item.summary}</p>
-
-                    {isFeature && item.highlights[0] && (
-                      <div className={styles.highlightRow}>
-                        <span className={styles.highlightChip}>{item.highlights[0]}</span>
-                      </div>
-                    )}
-
-                    <div className={styles.footer}>
-                      <span className={styles.metaTime}>
-                        <Clock size={12} aria-hidden="true" />
-                        {formatRelativeTime(item.publishedAt)} · {item.readTime}
-                      </span>
-                      <span className={styles.readMore}>
-                        Read Story <ArrowRight size={13} aria-hidden="true" />
-                      </span>
-                    </div>
-                  </>
-                )}
-              </article>
-            );
-          })}
+            {!onlyCenter && (
+              <div className={styles.colSide}>{right.map((item) => renderRightCard(item))}</div>
+            )}
           </div>
 
           {(remainingCount > 0 || visibleArticles.length > INITIAL_VISIBLE_COUNT) && (

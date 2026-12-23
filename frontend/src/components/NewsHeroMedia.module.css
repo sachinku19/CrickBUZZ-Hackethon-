@@ -1,0 +1,165 @@
+.media {
+  position: relative;
+  width: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--surface-container);
+}
+
+.frameHero {
+  flex: 1;
+  min-height: 340px;
+  max-height: 430px;
+}
+
+.frameCompact {
+  flex: none;
+  height: 310px;
+  min-height: 310px;
+}
+
+.frameArticle {
+  flex: none;
+  height: clamp(290px, 44vw, 440px);
+}
+
+/* Multi-image editorial collage — fills 100% edge-to-edge with zero blank gaps */
+.collageGrid {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  gap: 3px;
+  background: var(--surface-card);
+}
+
+.collageSingle {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.collageDouble {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+}
+
+.collageTriple {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+}
+
+.collageMain {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface-container);
+}
+
+.collageStack {
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.collageSub {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface-container);
+}
+
+.collageImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 14%;
+  display: block;
+}
+
+/* Subtle bottom-left flag badge on team brief photo collages */
+.flagBadge {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 6px;
+  background: rgba(11, 15, 23, 0.78);
+  backdrop-filter: blur(8px);
+  color: #f8fafc;
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.flagBadgeImg {
+  width: 22px;
+  height: 16px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
+.flagStage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--surface-container);
+}
+
+.flagBackdrop {
+  position: absolute;
+  inset: -14%;
+  width: 128%;
+  height: 128%;
+  object-fit: cover;
+  filter: blur(26px) saturate(1.15);
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.flagMain {
+  position: relative;
+  max-width: 72%;
+  max-height: 80%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.2));
+  display: block;
+}
+
+.fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, var(--surface-container) 0%, var(--surface) 100%);
+}
+
+@media (max-width: 680px) {
+  .frameHero {
+    height: 260px;
+    min-height: 260px;
+  }
+
+  .frameCompact {
+    height: 230px;
+    min-height: 230px;
+  }
+
+  .frameArticle {
+    height: 260px;
+  }
+}

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMatchBalls } from '../hooks/useMatchBalls.ts';
 import type { BallEvent, MatchDetailsResponse } from '../types/match.ts';
+import { formatBallOver } from '../utils/formatOver.ts';
 import { Avatar } from './Avatar.tsx';
 import { CricketLoader } from './CricketLoader.tsx';
 import styles from './OversPanel.module.css';
@@ -210,7 +211,7 @@ export function OversPanel({ details, recentBalls }: OversPanelProps) {
                       <span
                         key={ball.seq}
                         className={`${styles.ballCircle} ${fmt.toneClass}`}
-                        title={`Ov ${ball.over}.${ball.ballInOver} · ${ball.bowler.name} to ${ball.striker.name}`}
+                        title={`Ov ${formatBallOver(ball.over, ball.ballInOver)} · ${ball.bowler.name} to ${ball.striker.name}`}
                       >
                         {fmt.label}
                       </span>

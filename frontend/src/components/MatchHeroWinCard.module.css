@@ -1,0 +1,155 @@
+.card {
+  background: var(--surface-card);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  padding: 12px 14px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 9px;
+  height: 100%;
+  transition: var(--theme-transition);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.winProbBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.winProbLabels {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+
+.probBat {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.probBowl {
+  color: var(--tertiary);
+  font-weight: 700;
+}
+
+.winProbTrack {
+  display: flex;
+  width: 100%;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--surface-container);
+}
+
+.winProbBat {
+  height: 100%;
+  background: var(--primary);
+  transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.winProbBowl {
+  height: 100%;
+  background: var(--tertiary);
+  transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.leadersGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.leaderTile {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.leaderTile:hover:not(:disabled) {
+  border-color: var(--outline);
+  background: var(--surface-container);
+}
+
+.leaderTile:disabled {
+  cursor: default;
+}
+
+.leaderRole {
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--outline);
+}
+
+.leaderName {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.leaderVal {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.infoList {
+  margin: 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.infoRow {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 8px;
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+.infoLabel {
+  color: var(--outline);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.infoVal {
+  margin: 0;
+  color: var(--text-primary);
+  font-weight: 500;
+  min-width: 0;
+  word-break: break-word;
+}

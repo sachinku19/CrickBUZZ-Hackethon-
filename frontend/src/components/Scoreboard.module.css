@@ -476,9 +476,12 @@
 .creaseRow {
   display: grid;
   grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-  margin-top: 8px;
-  border-top: 1px solid var(--hairline);
-  border-bottom: 1px solid var(--hairline);
+  margin-top: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  overflow: hidden;
+  transition: var(--theme-transition);
 }
 
 @media (max-width: 820px) {
@@ -488,22 +491,18 @@
 }
 
 .creaseSide {
-  padding: 8px 18px 6px 2px;
+  padding: 0;
   min-width: 0;
   transition: var(--theme-transition);
 }
 
 .creaseSide + .creaseSide {
-  padding: 8px 2px 6px 18px;
+  padding: 0;
   border-left: 1px solid var(--hairline);
 }
 
 @media (max-width: 820px) {
-  .creaseSide {
-    padding: 8px 2px;
-  }
   .creaseSide + .creaseSide {
-    padding: 8px 2px;
     border-left: none;
     border-top: 1px solid var(--hairline);
   }
@@ -535,12 +534,13 @@
 }
 
 .creaseHead {
-  font-size: 0.68rem;
+  font-size: 0.67rem;
   font-weight: 700;
-  color: var(--outline);
+  color: var(--text-secondary);
+  background: var(--surface-container);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 2px 0 6px;
+  letter-spacing: 0.05em;
+  padding: 7px 14px;
   border-bottom: 1px solid var(--hairline);
 }
 
@@ -549,7 +549,7 @@
 }
 
 .creaseDataRow {
-  padding: 7px 0;
+  padding: 8px 14px;
 }
 
 .creaseDataRow + .creaseDataRow {
@@ -621,37 +621,50 @@
 
 .recentStrip {
   display: flex;
+  flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding-top: 12px;
+  gap: 8px;
+  flex-wrap: nowrap;
+  padding-top: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.recentStrip::-webkit-scrollbar {
+  display: none;
 }
 
 .balls {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 5px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  flex-shrink: 1;
 }
 
 .stripLabel {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--outline);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .overGroup {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 9px;
+  gap: 5px;
+  padding: 3px 7px;
   border-radius: var(--radius-md);
   background: var(--surface);
   border: 1px solid var(--outline-variant);
+  flex-shrink: 0;
+  white-space: nowrap;
   transition: var(--theme-transition);
 }
 
@@ -688,23 +701,32 @@
 .overBalls {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
+  gap: 3px;
+  flex-wrap: nowrap;
+}
+
+.trimEllipsis {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--outline);
+  line-height: 1;
+  padding: 0 1px;
 }
 
 .pill {
-  min-width: 27px;
-  height: 25px;
-  padding: 0 7px;
-  border-radius: var(--radius-sm);
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.64rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  animation: ballChipIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  box-sizing: border-box;
+  animation: ballChipIn 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes ballChipIn {
@@ -855,14 +877,14 @@
 }
 
 .reactionsStrip {
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: 8px;
+  padding-top: 8px;
   border-top: 1px solid var(--hairline);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
 }
 
 .reactionsLabel {

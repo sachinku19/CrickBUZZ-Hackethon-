@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { X } from 'lucide-react';
 import { useMatchBalls } from '../hooks/useMatchBalls.ts';
 import type { BallEvent, BatterStat, BowlerStat, MatchDetailsResponse } from '../types/match.ts';
+import { formatBallOver } from '../utils/formatOver.ts';
 import { Avatar } from './Avatar.tsx';
 import styles from './PlayerDrawer.module.css';
 
@@ -83,7 +84,7 @@ export function PlayerDrawer({
         .map((b) => ({
           seq: b.seq,
           batterName: b.striker.name,
-          overLabel: `${b.over}.${b.ballInOver}`,
+          overLabel: formatBallOver(b.over, b.ballInOver),
           wicketType: b.wicketType ?? 'out',
         })),
     [balls, playerId]

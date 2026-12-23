@@ -429,24 +429,53 @@
   }
 }
 
+.heroRow {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  align-items: stretch;
+  margin-bottom: 10px;
+}
+
+@media (min-width: 960px) {
+  .heroRow {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 10px;
+  }
+}
+
+.heroWinCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  height: 100%;
+}
+
+.heroLeadersStack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 20px;
+  gap: 10px;
   align-items: start;
   min-height: 460px;
 }
 
 @media (min-width: 960px) {
   .grid {
-    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-columns: minmax(0, 1fr) 340px;
   }
 }
 
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .sideCard {

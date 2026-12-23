@@ -313,7 +313,7 @@ export async function moderateChatMessage(text: string): Promise<ModerationResul
 }
 
 export function buildDeterministicCommentary(ball: BallCommentaryInput): string {
-  const overLabel = `${ball.over}.${ball.ballInOver}`;
+  const overLabel = `${Math.max(0, ball.over - 1)}.${ball.ballInOver}`;
 
   if (ball.isWicket) {
     const how = ball.wicketType ? ball.wicketType.replace('_', ' ') : 'out';

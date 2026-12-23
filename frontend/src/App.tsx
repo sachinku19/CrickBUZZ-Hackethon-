@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Activity,
   ArrowLeft,
-  Award,
   ClipboardList,
   LayoutGrid,
   ListOrdered,
@@ -30,7 +29,6 @@ import {
   fetchMyPredictions,
 } from './api/client.ts';
 import { AdminPanel } from './components/AdminPanel.tsx';
-import { AnimatedNumber } from './components/AnimatedNumber.tsx';
 import { AskMatchPanel } from './components/AskMatchPanel.tsx';
 import { AuthModal } from './components/AuthModal.tsx';
 import { Avatar } from './components/Avatar.tsx';
@@ -39,6 +37,7 @@ import { ChaseGraph } from './components/ChaseGraph.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
 import { CricketLoader } from './components/CricketLoader.tsx';
 import { FloatingReactionsLayer, type FloatingReaction } from './components/LiveReactions.tsx';
+import { MatchHeroWinCard } from './components/MatchHeroWinCard.tsx';
 import { MatchesPage, type FormatFilter, type StatusFilter } from './components/MatchesPage.tsx';
 import { NewsArticlePage } from './components/NewsArticlePage.tsx';
 import { OversPanel } from './components/OversPanel.tsx';
@@ -178,6 +177,53 @@ export default function App() {
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [headerHidden, setHeaderHidden] = useState(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Live Cricbuzz-style browser tab title synced to the active match/news page
+  useEffect(() => {
+    if (selectedMatchId && details && details.match.id === selectedMatchId) {
+      const { match, scoreboard } = details;
+      const hasStarted =
+        scoreboard.runs > 0 || scoreboard.wickets > 0 || scoreboard.legalBalls > 0;
+      const batCode = (scoreboard.battingTeam ?? match.teamA).code;
+      const bowlCode = (scoreboard.bowlingTeam ?? match.teamB).code;
+
+      if (!hasStarted) {
+        document.title = `${match.teamA.code} vs ${match.teamB.code} | KrikBuzz`;
+        return;
+      }
+
+      const overs = scoreboard.overs.endsWith('.0')
+        ? scoreboard.overs.slice(0, -2)
+        : scoreboard.overs;
+      const statusSuffix =
+        match.status === 'completed' && scoreboard.resultText
+          ? ` — ${scoreboard.resultText}`
+          : '';
+      document.title = `${batCode} ${scoreboard.runs}/${scoreboard.wickets} (${overs}) vs ${bowlCode}${statusSuffix} | KrikBuzz`;
+      return;
+    }
+
+    if (!selectedMatchId && selectedNewsId) {
+      const article = newsArticles.find((a) => a.id === selectedNewsId);
+      document.title = article ? `${article.headline} | KrikBuzz` : 'Cricket News | KrikBuzz';
+      return;
+    }
+
+    const liveMatch = matches.find(
+      (m) => (m.status === 'live' || m.status === 'innings_break') && m.lastSeq > 0
+    );
+    if (liveMatch) {
+      const batCode = (liveMatch.scoreboard.battingTeam ?? liveMatch.teamA).code;
+      const bowlCode = (liveMatch.scoreboard.bowlingTeam ?? liveMatch.teamB).code;
+      const overs = liveMatch.scoreboard.overs.endsWith('.0')
+        ? liveMatch.scoreboard.overs.slice(0, -2)
+        : liveMatch.scoreboard.overs;
+      document.title = `${batCode} ${liveMatch.scoreboard.runs}/${liveMatch.scoreboard.wickets} (${overs}) vs ${bowlCode} | KrikBuzz`;
+      return;
+    }
+
+    document.title = 'KrikBuzz';
+  }, [details, matches, newsArticles, selectedMatchId, selectedNewsId]);
 
   // Smart headroom scroll: hide brand bar on downward scroll, reveal on slight upward scroll
   useEffect(() => {
@@ -966,6 +1012,7 @@ export default function App() {
               <NewsArticlePage
                 article={activeArticle}
                 relatedArticles={newsArticles.filter((a) => a.id !== activeArticle.id).slice(0, 6)}
+                allArticles={newsArticles}
                 onBack={() => navigateToNews(null)}
                 onSelectArticle={(id) => navigateToNews(id)}
                 onOpenMatch={(mId) => navigateToMatch(mId)}
@@ -1011,23 +1058,31 @@ export default function App() {
               </div>
             ) : details ? (
               <>
-                <Scoreboard
-                  details={details}
-                  recentBalls={recentBalls}
-                  wsStatus={wsStatus}
-                  lastSeq={Math.max(lastSeq, details.match.lastSeq)}
-                  isOfflineCached={isOfflineCached}
-                  notificationsEnabled={notificationsEnabled}
-                  voiceEnabled={voiceEnabled}
-                  voiceSupported={voiceSupported}
-                  celebration={celebration}
-                  onToggleNotifications={() => void handleToggleNotifications()}
-                  onToggleVoice={toggleVoice}
-                  onSimulateReconnect={simulateReconnect}
-                  onReact={sendReaction}
-                  onSelectPlayer={(id) => setActivePlayerId(id)}
-                  onOpenShare={() => setShowShareModal(true)}
-                />
+                <div className={styles.heroRow}>
+                  <Scoreboard
+                    details={details}
+                    recentBalls={recentBalls}
+                    wsStatus={wsStatus}
+                    lastSeq={Math.max(lastSeq, details.match.lastSeq)}
+                    isOfflineCached={isOfflineCached}
+                    notificationsEnabled={notificationsEnabled}
+                    voiceEnabled={voiceEnabled}
+                    voiceSupported={voiceSupported}
+                    celebration={celebration}
+                    onToggleNotifications={() => void handleToggleNotifications()}
+                    onToggleVoice={toggleVoice}
+                    onReact={sendReaction}
+                    onSelectPlayer={(id) => setActivePlayerId(id)}
+                  />
+
+                  <MatchHeroWinCard
+                    details={details}
+                    recentBalls={recentBalls}
+                    topBatter={topBatter ?? null}
+                    topBowler={topBowler ?? null}
+                    onSelectPlayer={(id) => setActivePlayerId(id)}
+                  />
+                </div>
 
                 <nav
                   className={`${styles.matchTabsBar} ${headerHidden ? styles.matchTabsBarCompact : ''}`}
@@ -1105,74 +1160,6 @@ export default function App() {
                   </div>
 
                   <aside className={styles.sidebar} aria-label="Match highlights sidebar">
-                    <section className={styles.sideCard}>
-                      <h3 className={styles.sideTitle}>
-                        <Award size={17} color="var(--primary)" aria-hidden="true" />
-                        Win Probability &amp; Leaders
-                      </h3>
-                      {(() => {
-                        const sb = details.scoreboard;
-                        const totalOvers = details.match.oversPerInnings;
-                        let batProb = 50;
-                        if (details.match.status === 'completed') {
-                          if (sb.resultText?.toLowerCase().includes(details.match.teamA.name.toLowerCase())) {
-                            batProb = details.scoreboard.battingTeam?.id === details.match.teamA.id ? 100 : 0;
-                          } else if (sb.resultText?.toLowerCase().includes(details.match.teamB.name.toLowerCase())) {
-                            batProb = details.scoreboard.battingTeam?.id === details.match.teamB.id ? 100 : 0;
-                          }
-                        } else if (details.match.currentInnings === 2) {
-                          const target = sb.innings1.runs + 1;
-                          const ballsLeft = Math.max(1, totalOvers * 6 - sb.innings2.legalBalls);
-                          const needed = Math.max(0, target - sb.innings2.runs);
-                          const rrr = (needed * 6) / ballsLeft;
-                          const wicketsLeft = Math.max(0, 10 - sb.innings2.wickets);
-                          const delta = (sb.runRate - rrr) * 6 + (wicketsLeft - 5) * 3.5;
-                          batProb = Math.min(95, Math.max(5, Math.round(52 + delta)));
-                        } else {
-                          const parRate = details.match.format === 'ODI' ? 5.6 : 8.2;
-                          const delta = (sb.runRate - parRate) * 4.5 - sb.wickets * 3.2;
-                          batProb = Math.min(84, Math.max(16, Math.round(50 + delta)));
-                        }
-                        const batTeam = sb.battingTeam ?? details.match.teamA;
-                        const bowlTeam = sb.bowlingTeam ?? details.match.teamB;
-                        const bowlProb = 100 - batProb;
-                        return (
-                          <div className={styles.winProbBox}>
-                            <div className={styles.winProbLabels}>
-                              <span style={{ color: 'var(--primary)', fontWeight: 700 }}>
-                                {batTeam.name} <AnimatedNumber value={batProb} resetKey={details.match.id} />%
-                              </span>
-                              <span style={{ color: 'var(--tertiary)', fontWeight: 700 }}>
-                                {bowlTeam.name} <AnimatedNumber value={bowlProb} resetKey={details.match.id} />%
-                              </span>
-                            </div>
-                            <div className={styles.winProbTrack} role="img" aria-label={`${batTeam.name} ${batProb} percent, ${bowlTeam.name} ${bowlProb} percent`}>
-                              <div className={styles.winProbBat} style={{ width: `${batProb}%` }} />
-                              <div className={styles.winProbBowl} style={{ width: `${bowlProb}%` }} />
-                            </div>
-                          </div>
-                        );
-                      })()}
-                      <div className={styles.sideStat}>
-                        <div>
-                          <div className={styles.sideLabel}>Top Scorer</div>
-                          <div className={styles.sideName}>{topBatter?.name ?? 'TBD'}</div>
-                        </div>
-                        <span className={styles.sideVal}>
-                          {topBatter ? `${topBatter.runs} (${topBatter.balls})` : '—'}
-                        </span>
-                      </div>
-                      <div className={styles.sideStat}>
-                        <div>
-                          <div className={styles.sideLabel}>Best Bowler</div>
-                          <div className={styles.sideName}>{topBowler?.name ?? 'TBD'}</div>
-                        </div>
-                        <span className={styles.sideVal}>
-                          {topBowler ? `${topBowler.wickets}/${topBowler.runsConceded}` : '—'}
-                        </span>
-                      </div>
-                    </section>
-
                     <section className={styles.sideCard}>
                       <h3 className={styles.sideTitle}>
                         <Trophy size={17} color="var(--secondary)" aria-hidden="true" />
