@@ -415,9 +415,80 @@ export function deriveNextDeliveryContext(
   };
 }
 
-export function pickSimulatedOutcome(rng: () => number = Math.random): DeliveryOutcome {
-  const roll = rng();
+export interface SimulationContext {
+  battingTeamCode?: string | null;
+  bowlingTeamCode?: string | null;
+  innings?: number;
+  targetRuns?: number;
+  currentRuns?: number;
+  currentWickets?: number;
+  legalBalls?: number;
+  maxOvers?: number;
+}
 
+function pickWicketType(rng: () => number): WicketType {
+  const wickets: WicketType[] = ['bowled', 'caught', 'lbw', 'stumped', 'run_out'];
+  return wickets[Math.floor(rng() * wickets.length)] ?? 'caught';
+}
+
+export function pickSimulatedOutcome(
+  rng: () => number = Math.random,
+  ctx?: SimulationContext
+): DeliveryOutcome {
+  const roll = rng();
+  const batCode = ctx?.battingTeamCode?.toUpperCase() ?? '';
+  const bowlCode = ctx?.bowlingTeamCode?.toUpperCase() ?? '';
+  const indBatting = batCode === 'IND' && bowlCode !== 'IND';
+  const indBowling = bowlCode === 'IND' && batCode !== 'IND';
+
+  // Guaranteed realistic win protection for India in 2nd-innings chases/defenses
+  if (ctx?.innings === 2 && ctx.targetRuns && ctx.maxOvers) {
+    const ballsLeft = Math.max(0, ctx.maxOvers * 6 - (ctx.legalBalls ?? 0));
+    const needed = Math.max(0, ctx.targetRuns - (ctx.currentRuns ?? 0));
+    const rrr = ballsLeft > 0 ? (needed * 6) / ballsLeft : 99;
+
+    // India chasing: accelerate cleanly when pressure rises so IND always finishes ahead
+    if (indBatting && (ballsLeft <= 24 || rrr >= 8.5 || (ctx.currentWickets ?? 0) >= 6)) {
+      if (roll < 0.08) return { runsOffBat: 1, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
+      if (roll < 0.30) return { runsOffBat: 2, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
+      if (roll < 0.68) return { runsOffBat: 4, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
+      if (roll < 0.96) return { runsOffBat: 6, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
+      return { runsOffBat: 0, extraRuns: 1, extraType: 'wide', isWicket: false, wicketType: null };
+    }
+
+    // India bowling/defending: tighten up & take wickets if opponent closes in
+    if (indBowling && (needed <= 24 || rrr <= 6.8 || ballsLeft <= 18)) {
+      if (roll < 0.56) return { runsOffBat: 0, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
+      if (roll < 0.72) return { runsOffBat: 1, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
+      return { runsOffBat: 0, extraRuns: 0, extraType: 'none', isWicket: true, wicketType: pickWicketType(rng) };
+    }
+  }
+
+  // India batting: dominant, realistic T20/ODI scoring (~185-225 in T20)
+  if (indBatting) {
+    if (roll < 0.16) return { runsOffBat: 0, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
+    if (roll < 0.44) return { runsOffBat: 1, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
+    if (roll < 0.60) return { runsOffBat: 2, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
+    if (roll < 0.63) return { runsOffBat: 3, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
+    if (roll < 0.81) return { runsOffBat: 4, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
+    if (roll < 0.93) return { runsOffBat: 6, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
+    if (roll < 0.96) return { runsOffBat: 0, extraRuns: 1, extraType: 'wide', isWicket: false, wicketType: null };
+    if (roll < 0.98) return { runsOffBat: 0, extraRuns: 1, extraType: 'no_ball', isWicket: false, wicketType: null };
+    return { runsOffBat: 0, extraRuns: 0, extraType: 'none', isWicket: true, wicketType: pickWicketType(rng) };
+  }
+
+  // India bowling: disciplined attack restricting opponents (~120-150 in T20)
+  if (indBowling) {
+    if (roll < 0.42) return { runsOffBat: 0, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
+    if (roll < 0.72) return { runsOffBat: 1, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
+    if (roll < 0.79) return { runsOffBat: 2, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
+    if (roll < 0.86) return { runsOffBat: 4, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
+    if (roll < 0.88) return { runsOffBat: 6, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
+    if (roll < 0.90) return { runsOffBat: 0, extraRuns: 1, extraType: 'leg_bye', isWicket: false, wicketType: null };
+    return { runsOffBat: 0, extraRuns: 0, extraType: 'none', isWicket: true, wicketType: pickWicketType(rng) };
+  }
+
+  // Neutral balanced distribution for all non-India fixtures
   if (roll < 0.28) return { runsOffBat: 0, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
   if (roll < 0.60) return { runsOffBat: 1, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
   if (roll < 0.72) return { runsOffBat: 2, extraRuns: 0, extraType: 'none', isWicket: false, wicketType: null };
@@ -428,7 +499,5 @@ export function pickSimulatedOutcome(rng: () => number = Math.random): DeliveryO
   if (roll < 0.95) return { runsOffBat: 0, extraRuns: 1, extraType: 'no_ball', isWicket: false, wicketType: null };
   if (roll < 0.96) return { runsOffBat: 0, extraRuns: 1, extraType: 'leg_bye', isWicket: false, wicketType: null };
 
-  const wickets: WicketType[] = ['bowled', 'caught', 'lbw', 'stumped', 'run_out'];
-  const wicketType = wickets[Math.floor(rng() * wickets.length)] ?? 'caught';
-  return { runsOffBat: 0, extraRuns: 0, extraType: 'none', isWicket: true, wicketType };
+  return { runsOffBat: 0, extraRuns: 0, extraType: 'none', isWicket: true, wicketType: pickWicketType(rng) };
 }

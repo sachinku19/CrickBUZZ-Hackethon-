@@ -12,6 +12,7 @@ import type {
   PredictionBucket,
   PredictionItem,
   PublicUser,
+  RankingsResponse,
   TeamWithPlayers,
 } from '../types/match.ts';
 
@@ -93,6 +94,11 @@ export function fetchExternalMatches(): Promise<ExternalFeedResponse> {
 
 export function fetchCricketNews(): Promise<{ articles: CricketNewsItem[] }> {
   return apiRequest<{ articles: CricketNewsItem[] }>('/api/matches/news');
+}
+
+export function fetchRankings(format?: string): Promise<RankingsResponse> {
+  const query = format && format !== 'ALL' ? `?format=${encodeURIComponent(format)}` : '';
+  return apiRequest<RankingsResponse>(`/api/rankings${query}`);
 }
 
 export function fetchMatchDetails(matchId: string): Promise<MatchDetailsResponse> {

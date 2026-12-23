@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { useEffect, useId, useMemo, useState, type MouseEvent } from 'react';
 import { BarChart3, Gauge, TrendingUp, Users } from 'lucide-react';
 import { useMatchBalls } from '../hooks/useMatchBalls.ts';
 import type { BallEvent, MatchDetailsResponse } from '../types/match.ts';
@@ -337,8 +337,8 @@ function getScoreAtOver(points: CurvePoint[], targetOver: number): CurvePoint | 
 
 function computeNiceYMax(rawMax: number): { yMax: number; ticks: number[] } {
   const safeMax = Math.max(20, rawMax);
-  const step = safeMax <= 60 ? 10 : safeMax <= 140 ? 25 : safeMax <= 260 ? 50 : 75;
-  const yMax = Math.ceil((safeMax * 1.08) / step) * step;
+  const step = safeMax <= 60 ? 15 : safeMax <= 140 ? 25 : safeMax <= 260 ? 50 : 75;
+  const yMax = Math.ceil((safeMax * 1.1) / step) * step;
   const ticks: number[] = [];
   for (let v = 0; v <= yMax; v += step) {
     ticks.push(v);
@@ -347,6 +347,7 @@ function computeNiceYMax(rawMax: number): { yMax: number; ticks: number[] } {
 }
 
 export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
+  const uid = useId().replace(/:/g, '');
   const { match, scoreboard } = details;
   const { balls: loadedBalls, loading } = useMatchBalls(match.id, match.lastSeq, recentBalls);
   const [mode, setMode] = useState<ChartMode>('curve');
@@ -354,11 +355,13 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
   const [hoverOver, setHoverOver] = useState<number | null>(null);
   const [hoverBarOver, setHoverBarOver] = useState<number | null>(null);
   const [activeWicket, setActiveWicket] = useState<WicketMarker | null>(null);
+  const [hoverWpIdx, setHoverWpIdx] = useState<number | null>(null);
 
   useEffect(() => {
     setHoverOver(null);
     setHoverBarOver(null);
     setActiveWicket(null);
+    setHoverWpIdx(null);
   }, [match.id]);
 
   const inn1Team =
@@ -371,6 +374,7 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
       : (scoreboard.bowlingTeam ?? match.teamB);
 
   const maxOvers = Math.max(1, match.oversPerInnings);
+  const powerplayOvers = Math.min(maxOvers, match.format === 'ODI' ? 10 : 6);
 
   const series1 = useMemo(
     () => buildInningsSeries(loadedBalls, 1, maxOvers),
@@ -404,7 +408,6 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
       ),
     [loadedBalls, maxOvers, match.format, inn1Team.code, inn2Team.code]
   );
-  const [hoverWpIdx, setHoverWpIdx] = useState<number | null>(null);
 
   const hasInn1 = series1.points.length > 1;
   const hasInn2 = series2.points.length > 1;
@@ -423,30 +426,40 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
   );
   const { yMax, ticks: yTicks } = computeNiceYMax(rawMaxRuns);
 
-  // SVG viewport geometry
-  const width = 760;
-  const height = 310;
-  const padLeft = 44;
-  const padRight = 22;
-  const padTop = 22;
-  const padBottom = 34;
+  // Crisp broadcast SVG canvas geometry
+  const width = 680;
+  const height = 296;
+  const padLeft = 40;
+  const padRight = 26;
+  const padTop = 24;
+  const padBottom = 32;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
+  const baseY = padTop + plotH;
 
   const toX = (overVal: number) => padLeft + (Math.min(maxOvers, Math.max(0, overVal)) / maxOvers) * plotW;
-  const toY = (runsVal: number) => padTop + plotH - (Math.min(yMax, Math.max(0, runsVal)) / yMax) * plotH;
+  const toY = (runsVal: number) => baseY - (Math.min(yMax, Math.max(0, runsVal)) / yMax) * plotH;
 
   const xStep = maxOvers <= 10 ? 2 : maxOvers <= 25 ? 4 : 10;
   const xTicks: number[] = [];
   for (let o = 0; o <= maxOvers; o += xStep) xTicks.push(o);
   if (xTicks[xTicks.length - 1] !== maxOvers) xTicks.push(maxOvers);
 
-  const pathInn1 = series1.points
-    .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${toX(p.overProgress).toFixed(1)} ${toY(p.runs).toFixed(1)}`)
-    .join(' ');
-  const pathInn2 = series2.points
-    .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${toX(p.overProgress).toFixed(1)} ${toY(p.runs).toFixed(1)}`)
-    .join(' ');
+  const buildCurvePaths = (pts: CurvePoint[]) => {
+    const line = pts
+      .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${toX(p.overProgress).toFixed(1)} ${toY(p.runs).toFixed(1)}`)
+      .join(' ');
+    const last = pts[pts.length - 1];
+    const area = last
+      ? `${line} L ${toX(last.overProgress).toFixed(1)} ${baseY.toFixed(1)} L ${toX(0).toFixed(1)} ${baseY.toFixed(1)} Z`
+      : '';
+    return { line, area };
+  };
+
+  const curve1 = buildCurvePaths(series1.points);
+  const curve2 = buildCurvePaths(series2.points);
+  const end1 = series1.points[series1.points.length - 1];
+  const end2 = series2.points[series2.points.length - 1];
 
   function handleChartMouseMove(e: MouseEvent<SVGSVGElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -462,16 +475,41 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
   const snap1 = inspectedOver !== null && hasInn1 ? getScoreAtOver(series1.points, inspectedOver) : null;
   const snap2 = inspectedOver !== null && hasInn2 ? getScoreAtOver(series2.points, inspectedOver) : null;
 
-  // Manhattan chart scale
-  const maxBarRuns = Math.max(
-    12,
-    ...manhattanRows.map((r) => Math.max(r.inn1Runs, r.inn2Runs))
-  );
-  const barYMax = Math.ceil((maxBarRuns * 1.18) / 6) * 6;
+  // Live comparison KPIs for header strip
+  const liveOvers = match.currentInnings === 2 ? series2.maxOverProgress : series1.maxOverProgress;
+  const parAtLive =
+    hasInn1 && match.currentInnings === 2
+      ? getScoreAtOver(series1.points, liveOvers)?.runs ?? null
+      : null;
+  const liveDelta =
+    parAtLive !== null && hasInn2 ? series2.totalRuns - parAtLive : null;
+  const inn1Rpo = scoreboard.innings1.runRate.toFixed(2);
+  const inn2Rpo = scoreboard.innings2.runRate.toFixed(2);
+
+  // Manhattan chart calculations
+  const maxBarRuns = Math.max(12, ...manhattanRows.map((r) => Math.max(r.inn1Runs, r.inn2Runs)));
+  const barYMax = Math.ceil((maxBarRuns * 1.2) / 6) * 6;
   const barYTicks = [0, Math.round(barYMax / 3), Math.round((barYMax * 2) / 3), barYMax];
-  const barToY = (runs: number) => padTop + plotH - (runs / barYMax) * plotH;
+  const barToY = (runs: number) => baseY - (runs / barYMax) * plotH;
   const slotW = plotW / Math.max(1, manhattanRows.length);
-  const hoveredBar = hoverBarOver !== null ? manhattanRows.find((r) => r.overNumber === hoverBarOver) ?? null : null;
+  const hoveredBar =
+    hoverBarOver !== null ? manhattanRows.find((r) => r.overNumber === hoverBarOver) ?? null : null;
+
+  const totalBarRuns = manhattanRows.reduce(
+    (sum, r) => sum + (hasInn2 ? r.inn2Runs : r.inn1Runs),
+    0
+  );
+  const activeBarCount = Math.max(
+    1,
+    manhattanRows.filter((r) => (hasInn2 ? r.hasInn2 : r.hasInn1)).length
+  );
+  const avgOverRuns = totalBarRuns / activeBarCount;
+  const peakOver = manhattanRows.reduce<OverBarData | null>((best, r) => {
+    const val = Math.max(r.inn1Runs, r.inn2Runs);
+    const bestVal = best ? Math.max(best.inn1Runs, best.inn2Runs) : -1;
+    return val > bestVal ? r : best;
+  }, null);
+  const wicketOversCount = manhattanRows.filter((r) => r.inn1Wickets > 0 || r.inn2Wickets > 0).length;
 
   return (
     <section className={styles.card} aria-label="Innings analytics and chase graph">
@@ -479,30 +517,30 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
         <div className={styles.titleGroup}>
           <h3 className={styles.title}>
             {mode === 'curve' ? (
-              <TrendingUp size={17} color="var(--primary)" aria-hidden="true" />
+              <TrendingUp size={16} color="var(--primary)" aria-hidden="true" />
             ) : mode === 'manhattan' ? (
-              <BarChart3 size={17} color="var(--primary)" aria-hidden="true" />
+              <BarChart3 size={16} color="var(--primary)" aria-hidden="true" />
             ) : mode === 'winprob' ? (
-              <Gauge size={17} color="var(--primary)" aria-hidden="true" />
+              <Gauge size={16} color="var(--primary)" aria-hidden="true" />
             ) : (
-              <Users size={17} color="var(--primary)" aria-hidden="true" />
+              <Users size={16} color="var(--primary)" aria-hidden="true" />
             )}
             {mode === 'curve'
               ? 'Chase Graph'
               : mode === 'manhattan'
                 ? 'Manhattan Chart'
                 : mode === 'winprob'
-                  ? 'Win Probability Timeline'
+                  ? 'Win Probability'
                   : 'Partnerships'}
           </h3>
           <p className={styles.subtitle}>
             {mode === 'curve'
-              ? 'Cumulative runs per over — wickets marked with W along each curve'
+              ? 'Run progression vs par rate · wickets pinned with W'
               : mode === 'manhattan'
-                ? 'Runs scored in each over with W dots stacked on wicket overs'
+                ? 'Runs per over with average run-rate benchmark & wicket dots'
                 : mode === 'winprob'
-                  ? 'Live ball-by-ball win % swing highlighting the biggest turning point'
-                  : 'Runs contributed by each batting pair across the innings'}
+                  ? 'Live ball-by-ball win % swing highlighting the turning point'
+                  : 'Batter-by-batter contribution across every wicket stand'}
           </p>
         </div>
 
@@ -511,7 +549,7 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
             <span className={`${styles.legendSwatch} ${styles.legendSwatchGreen}`} aria-hidden="true" />
             <span>{inn1Team.code}</span>
             <span className={styles.legendScore}>
-              {scoreboard.innings1.runs}/{scoreboard.innings1.wickets} ({scoreboard.innings1.overs})
+              {scoreboard.innings1.runs}/{scoreboard.innings1.wickets}
             </span>
           </span>
           {(hasInn2 || match.currentInnings === 2) && (
@@ -519,14 +557,8 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
               <span className={`${styles.legendSwatch} ${styles.legendSwatchChase}`} aria-hidden="true" />
               <span>{inn2Team.code}</span>
               <span className={styles.legendScore}>
-                {scoreboard.innings2.runs}/{scoreboard.innings2.wickets} ({scoreboard.innings2.overs})
+                {scoreboard.innings2.runs}/{scoreboard.innings2.wickets}
               </span>
-            </span>
-          )}
-          {mode !== 'partnerships' && (
-            <span className={styles.legendItem}>
-              <span className={styles.legendWicketBadge} aria-hidden="true">W</span>
-              <span>Wicket</span>
             </span>
           )}
         </div>
@@ -534,42 +566,25 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
 
       <div className={styles.modeRow}>
         <div className={styles.modeTabs} role="tablist" aria-label="Analytics view">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'curve'}
-            className={`${styles.modeBtn} ${mode === 'curve' ? styles.modeBtnActive : ''}`}
-            onClick={() => setMode('curve')}
-          >
-            Chase Curve
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'manhattan'}
-            className={`${styles.modeBtn} ${mode === 'manhattan' ? styles.modeBtnActive : ''}`}
-            onClick={() => setMode('manhattan')}
-          >
-            Manhattan
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'partnerships'}
-            className={`${styles.modeBtn} ${mode === 'partnerships' ? styles.modeBtnActive : ''}`}
-            onClick={() => setMode('partnerships')}
-          >
-            Partnerships
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'winprob'}
-            className={`${styles.modeBtn} ${mode === 'winprob' ? styles.modeBtnActive : ''}`}
-            onClick={() => setMode('winprob')}
-          >
-            Win Prob %
-          </button>
+          {(
+            [
+              { key: 'curve', label: 'Worm' },
+              { key: 'manhattan', label: 'Manhattan' },
+              { key: 'partnerships', label: 'Partnerships' },
+              { key: 'winprob', label: 'Win %' },
+            ] as Array<{ key: ChartMode; label: string }>
+          ).map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={mode === t.key}
+              className={`${styles.modeBtn} ${mode === t.key ? styles.modeBtnActive : ''}`}
+              onClick={() => setMode(t.key)}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
 
         {mode === 'partnerships' && (
@@ -606,6 +621,23 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
         </div>
       ) : mode === 'manhattan' ? (
         <>
+          <div className={styles.kpiRow}>
+            <div className={styles.kpiTile}>
+              <span className={styles.kpiLabel}>Avg / Over</span>
+              <span className={styles.kpiValue}>{avgOverRuns.toFixed(1)}</span>
+            </div>
+            <div className={styles.kpiTile}>
+              <span className={styles.kpiLabel}>Best Over</span>
+              <span className={styles.kpiValue}>
+                {peakOver ? `Ov ${peakOver.overNumber} (${Math.max(peakOver.inn1Runs, peakOver.inn2Runs)})` : '—'}
+              </span>
+            </div>
+            <div className={styles.kpiTile}>
+              <span className={styles.kpiLabel}>Wicket Overs</span>
+              <span className={styles.kpiValue}>{wicketOversCount}</span>
+            </div>
+          </div>
+
           <div className={styles.chartWrap}>
             <svg
               viewBox={`0 0 ${width} ${height}`}
@@ -614,6 +646,26 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
               aria-label={`Manhattan bar chart comparing runs per over for ${inn1Team.name} and ${inn2Team.name}`}
               onMouseLeave={() => setHoverBarOver(null)}
             >
+              <defs>
+                <linearGradient id={`bar1-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--primary)" stopOpacity="1" />
+                  <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.62" />
+                </linearGradient>
+                <linearGradient id={`bar2-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#ef4444" stopOpacity="1" />
+                  <stop offset="100%" stopColor="#b91c1c" stopOpacity="0.65" />
+                </linearGradient>
+              </defs>
+
+              {/* Powerplay shade */}
+              <rect
+                x={padLeft}
+                y={padTop}
+                width={Math.min(plotW, (Math.min(powerplayOvers, manhattanRows.length) / Math.max(1, manhattanRows.length)) * plotW)}
+                height={plotH}
+                className={styles.ppBand}
+              />
+
               {barYTicks.map((tick) => {
                 const y = barToY(tick);
                 return (
@@ -637,48 +689,98 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
                 );
               })}
 
+              {/* Avg run-rate reference line */}
+              {avgOverRuns > 0 && avgOverRuns < barYMax && (
+                <g>
+                  <line
+                    x1={padLeft}
+                    y1={barToY(avgOverRuns)}
+                    x2={width - padRight}
+                    y2={barToY(avgOverRuns)}
+                    className={styles.avgLine}
+                  />
+                  <text
+                    x={width - padRight - 2}
+                    y={barToY(avgOverRuns) - 5}
+                    textAnchor="end"
+                    className={styles.avgLabel}
+                  >
+                    Avg {avgOverRuns.toFixed(1)}
+                  </text>
+                </g>
+              )}
+
               {manhattanRows.map((row, idx) => {
                 const groupX = padLeft + idx * slotW;
                 const centerX = groupX + slotW / 2;
                 const hasBoth = hasInn2;
-                const barW = Math.min(hasBoth ? 12 : 20, Math.max(4, slotW * (hasBoth ? 0.36 : 0.62)));
+                const barW = Math.min(hasBoth ? 13 : 22, Math.max(4, slotW * (hasBoth ? 0.36 : 0.6)));
                 const gap = hasBoth ? 2 : 0;
                 const x1 = hasBoth ? centerX - barW - gap / 2 : centerX - barW / 2;
                 const x2 = centerX + gap / 2;
-                const isDimmed = hoverBarOver !== null && hoverBarOver !== row.overNumber;
+                const isHovered = hoverBarOver === row.overNumber;
+                const isDimmed = hoverBarOver !== null && !isHovered;
 
                 const h1 = (row.inn1Runs / barYMax) * plotH;
-                const y1 = padTop + plotH - h1;
+                const y1 = baseY - h1;
                 const h2 = (row.inn2Runs / barYMax) * plotH;
-                const y2 = padTop + plotH - h2;
+                const y2 = baseY - h2;
 
                 return (
                   <g
                     key={row.overNumber}
+                    className={styles.barGroup}
                     onMouseEnter={() => setHoverBarOver(row.overNumber)}
                     onClick={() => setHoverBarOver(row.overNumber)}
                   >
-                    {row.hasInn1 && (
+                    {/* Wide invisible hover hit area */}
+                    <rect x={groupX} y={padTop} width={slotW} height={plotH} fill="transparent" />
+
+                    {isHovered && (
                       <rect
-                        x={x1}
-                        y={y1}
-                        width={barW}
-                        height={Math.max(2, h1)}
-                        rx={2}
-                        className={`${styles.barInn1} ${isDimmed ? styles.barDim : ''}`}
+                        x={groupX + 1}
+                        y={padTop}
+                        width={Math.max(2, slotW - 2)}
+                        height={plotH}
+                        rx={4}
+                        className={styles.hoverColumn}
                       />
+                    )}
+
+                    {row.hasInn1 && (
+                      <>
+                        <rect
+                          x={x1}
+                          y={y1}
+                          width={barW}
+                          height={Math.max(2, h1)}
+                          rx={3}
+                          fill={`url(#bar1-${uid})`}
+                          className={`${styles.barAnim} ${isDimmed ? styles.barDim : ''}`}
+                        />
+                        {(isHovered || (manhattanRows.length <= 12 && row.inn1Wickets === 0 && row.inn1Runs > 0)) && (
+                          <text
+                            x={x1 + barW / 2}
+                            y={Math.max(padTop + 9, y1 - 4)}
+                            textAnchor="middle"
+                            className={styles.barValueText}
+                          >
+                            {row.inn1Runs}
+                          </text>
+                        )}
+                      </>
                     )}
                     {Array.from({ length: row.inn1Wickets }).map((_, wi) => (
                       <g key={`bw1-${row.overNumber}-${wi}`}>
                         <circle
                           cx={x1 + barW / 2}
-                          cy={Math.max(10, y1 - 8 - wi * 12)}
-                          r={4.8}
+                          cy={Math.max(10, y1 - 9 - wi * 12)}
+                          r={5}
                           className={styles.barWicketDot}
                         />
                         <text
                           x={x1 + barW / 2}
-                          y={Math.max(10, y1 - 8 - wi * 12)}
+                          y={Math.max(10, y1 - 9 - wi * 12)}
                           textAnchor="middle"
                           dominantBaseline="central"
                           className={styles.barWicketText}
@@ -689,26 +791,39 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
                     ))}
 
                     {row.hasInn2 && (
-                      <rect
-                        x={x2}
-                        y={y2}
-                        width={barW}
-                        height={Math.max(2, h2)}
-                        rx={2}
-                        className={`${styles.barInn2} ${isDimmed ? styles.barDim : ''}`}
-                      />
+                      <>
+                        <rect
+                          x={x2}
+                          y={y2}
+                          width={barW}
+                          height={Math.max(2, h2)}
+                          rx={3}
+                          fill={`url(#bar2-${uid})`}
+                          className={`${styles.barAnim} ${isDimmed ? styles.barDim : ''}`}
+                        />
+                        {(isHovered || (manhattanRows.length <= 12 && row.inn2Wickets === 0 && row.inn2Runs > 0)) && (
+                          <text
+                            x={x2 + barW / 2}
+                            y={Math.max(padTop + 9, y2 - 4)}
+                            textAnchor="middle"
+                            className={styles.barValueText}
+                          >
+                            {row.inn2Runs}
+                          </text>
+                        )}
+                      </>
                     )}
                     {Array.from({ length: row.inn2Wickets }).map((_, wi) => (
                       <g key={`bw2-${row.overNumber}-${wi}`}>
                         <circle
                           cx={x2 + barW / 2}
-                          cy={Math.max(10, y2 - 8 - wi * 12)}
-                          r={4.8}
+                          cy={Math.max(10, y2 - 9 - wi * 12)}
+                          r={5}
                           className={styles.barWicketDot}
                         />
                         <text
                           x={x2 + barW / 2}
-                          y={Math.max(10, y2 - 8 - wi * 12)}
+                          y={Math.max(10, y2 - 9 - wi * 12)}
                           textAnchor="middle"
                           dominantBaseline="central"
                           className={styles.barWicketText}
@@ -721,7 +836,7 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
                     {(manhattanRows.length <= 20 || row.overNumber % 2 === 1 || row.overNumber === manhattanRows.length) && (
                       <text
                         x={centerX}
-                        y={padTop + plotH + 18}
+                        y={baseY + 18}
                         textAnchor="middle"
                         className={styles.axisText}
                       >
@@ -742,14 +857,14 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
                   {hoveredBar.hasInn1 && (
                     <span className={styles.inspectTeamStat}>
                       <span className={`${styles.legendSwatch} ${styles.legendSwatchGreen}`} />
-                      {inn1Team.code}: {hoveredBar.inn1Runs} run{hoveredBar.inn1Runs === 1 ? '' : 's'}
+                      {inn1Team.code}: {hoveredBar.inn1Runs}r
                       {hoveredBar.inn1Wickets > 0 ? ` · ${hoveredBar.inn1Wickets}W` : ''}
                     </span>
                   )}
                   {hoveredBar.hasInn2 && (
                     <span className={styles.inspectTeamStat}>
                       <span className={`${styles.legendSwatch} ${styles.legendSwatchChase}`} />
-                      {inn2Team.code}: {hoveredBar.inn2Runs} run{hoveredBar.inn2Runs === 1 ? '' : 's'}
+                      {inn2Team.code}: {hoveredBar.inn2Runs}r
                       {hoveredBar.inn2Wickets > 0 ? ` · ${hoveredBar.inn2Wickets}W` : ''}
                     </span>
                   )}
@@ -757,7 +872,7 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
               </>
             ) : (
               <span className={styles.inspectHint}>
-                Hover or tap any over bar to compare runs and wickets taken in that over.
+                Hover or tap any over bar to compare runs and wickets taken.
               </span>
             )}
           </div>
@@ -770,14 +885,35 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
             const pts = winProbData.points;
             const maxIdx = Math.max(1, pts.length - 1);
             const wpX = (idx: number) => padLeft + (idx / maxIdx) * plotW;
-            const wpY = (pct: number) => padTop + plotH - (pct / 100) * plotH;
+            const wpY = (pct: number) => baseY - (pct / 100) * plotH;
             const midY = wpY(50);
             const lineD = pts
               .map((p, i) => `${i === 0 ? 'M' : 'L'} ${wpX(p.index).toFixed(1)} ${wpY(p.inn1Pct).toFixed(1)}`)
               .join(' ');
-            const activePt = hoverWpIdx !== null ? pts[hoverWpIdx] ?? pts[pts.length - 1]! : pts[pts.length - 1]!;
+            const lastPt = pts[pts.length - 1]!;
+            const areaD = `${lineD} L ${wpX(lastPt.index).toFixed(1)} ${midY.toFixed(1)} L ${wpX(0).toFixed(1)} ${midY.toFixed(1)} Z`;
+            const activePt = hoverWpIdx !== null ? pts[hoverWpIdx] ?? lastPt : lastPt;
+            const turnPt = winProbData.turningPoint;
+
             return (
               <>
+                <div className={styles.kpiRow}>
+                  <div className={styles.kpiTile}>
+                    <span className={styles.kpiLabel}>{inn1Team.code} Live %</span>
+                    <span className={`${styles.kpiValue} ${styles.kpiGreen}`}>{lastPt.inn1Pct}%</span>
+                  </div>
+                  <div className={styles.kpiTile}>
+                    <span className={styles.kpiLabel}>{inn2Team.code} Live %</span>
+                    <span className={`${styles.kpiValue} ${styles.kpiChase}`}>{100 - lastPt.inn1Pct}%</span>
+                  </div>
+                  <div className={styles.kpiTile}>
+                    <span className={styles.kpiLabel}>Max Swing</span>
+                    <span className={styles.kpiValue}>
+                      {turnPt && Math.abs(turnPt.delta) > 0 ? `${turnPt.delta > 0 ? '+' : ''}${turnPt.delta}%` : '—'}
+                    </span>
+                  </div>
+                </div>
+
                 <div className={styles.chartWrap}>
                   <svg
                     viewBox={`0 0 ${width} ${height}`}
@@ -793,6 +929,23 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
                     }}
                     onMouseLeave={() => setHoverWpIdx(null)}
                   >
+                    <defs>
+                      <clipPath id={`wpTop-${uid}`}>
+                        <rect x={padLeft} y={padTop} width={plotW} height={midY - padTop} />
+                      </clipPath>
+                      <clipPath id={`wpBot-${uid}`}>
+                        <rect x={padLeft} y={midY} width={plotW} height={baseY - midY} />
+                      </clipPath>
+                      <linearGradient id={`wpGradTop-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.34" />
+                        <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.04" />
+                      </linearGradient>
+                      <linearGradient id={`wpGradBot-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#ef4444" stopOpacity="0.04" />
+                        <stop offset="100%" stopColor="#ef4444" stopOpacity="0.34" />
+                      </linearGradient>
+                    </defs>
+
                     {[100, 75, 50, 25, 0].map((tick) => {
                       const y = wpY(tick);
                       return (
@@ -811,22 +964,19 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
                       );
                     })}
 
-                    <text x={padLeft + 8} y={padTop + 12} className={styles.wpTeamTagGreen}>
+                    {/* Dual-sided probability fills */}
+                    <path d={areaD} fill={`url(#wpGradTop-${uid})`} clipPath={`url(#wpTop-${uid})`} />
+                    <path d={areaD} fill={`url(#wpGradBot-${uid})`} clipPath={`url(#wpBot-${uid})`} />
+
+                    <text x={padLeft + 8} y={padTop + 13} className={styles.wpTeamTagGreen}>
                       {inn1Team.code} favored ↑
                     </text>
-                    <text x={padLeft + 8} y={padTop + plotH - 6} className={styles.wpTeamTagChase}>
+                    <text x={padLeft + 8} y={baseY - 6} className={styles.wpTeamTagChase}>
                       {inn2Team.code} favored ↓
                     </text>
 
-                    <line
-                      x1={padLeft}
-                      y1={midY}
-                      x2={width - padRight}
-                      y2={midY}
-                      className={styles.targetLine}
-                    />
-
-                    <path d={lineD} className={styles.lineInn1} />
+                    <path d={lineD} className={`${styles.lineInn1} ${styles.lineDraw}`} clipPath={`url(#wpTop-${uid})`} />
+                    <path d={lineD} className={`${styles.lineInn2} ${styles.lineDraw}`} clipPath={`url(#wpBot-${uid})`} />
 
                     {pts
                       .filter((p) => p.isWicket)
@@ -835,8 +985,8 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
                           <circle
                             cx={wpX(w.index)}
                             cy={wpY(w.inn1Pct)}
-                            r={5}
-                            className={styles.barWicketDot}
+                            r={4.8}
+                            className={styles.wpWicketPin}
                           />
                           <title>{`${w.overLabel} · ${w.summary} (${inn1Team.code} ${w.inn1Pct}%)`}</title>
                         </g>
@@ -846,14 +996,20 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
                       x1={wpX(activePt.index)}
                       y1={padTop}
                       x2={wpX(activePt.index)}
-                      y2={padTop + plotH}
+                      y2={baseY}
                       className={styles.crosshair}
                     />
                     <circle
                       cx={wpX(activePt.index)}
                       cy={wpY(activePt.inn1Pct)}
-                      r={5.5}
-                      className={styles.wicketCircleInn1}
+                      r={9}
+                      className={activePt.inn1Pct >= 50 ? styles.pulseRingGreen : styles.pulseRingChase}
+                    />
+                    <circle
+                      cx={wpX(activePt.index)}
+                      cy={wpY(activePt.inn1Pct)}
+                      r={5}
+                      className={activePt.inn1Pct >= 50 ? styles.liveDotGreen : styles.liveDotChase}
                     />
                   </svg>
                 </div>
@@ -875,13 +1031,13 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
                   </div>
                 </div>
 
-                {winProbData.turningPoint && Math.abs(winProbData.turningPoint.delta) > 0 && (
+                {turnPt && Math.abs(turnPt.delta) > 0 && (
                   <div className={styles.turningBox}>
-                    <span className={styles.turningLabel}>Biggest Turning Point</span>
+                    <span className={styles.turningLabel}>Turning Point</span>
                     <span className={styles.turningText}>
-                      {winProbData.turningPoint.overLabel} ({winProbData.turningPoint.scoreLabel}) —{' '}
-                      {winProbData.turningPoint.summary} ({winProbData.turningPoint.delta > 0 ? '+' : ''}
-                      {winProbData.turningPoint.delta}% swing for {inn1Team.code})
+                      {turnPt.overLabel} ({turnPt.scoreLabel}) — {turnPt.summary} (
+                      {turnPt.delta > 0 ? '+' : ''}
+                      {turnPt.delta}% for {inn1Team.code})
                     </span>
                   </div>
                 )}
@@ -903,7 +1059,10 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
               const pctExt = Math.max(0, 100 - pctA - pctB);
               return (
                 <div key={p.wicketNumber} className={styles.partnershipRow}>
-                  <span className={styles.partnerWicketLabel}>{p.label}</span>
+                  <div className={styles.partnerHead}>
+                    <span className={styles.partnerWicketLabel}>{p.label}</span>
+                    {p.extras > 0 && <span className={styles.partnerExtras}>{p.extras} extras</span>}
+                  </div>
                   <div className={styles.partnershipTop}>
                     <div className={styles.partnerLeft}>
                       <span className={styles.partnerName}>{p.batterA.name}</span>
@@ -934,6 +1093,37 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
         )
       ) : (
         <>
+          <div className={styles.kpiRow}>
+            <div className={styles.kpiTile}>
+              <span className={styles.kpiLabel}>{inn1Team.code} RR</span>
+              <span className={`${styles.kpiValue} ${styles.kpiGreen}`}>{inn1Rpo}</span>
+            </div>
+            <div className={styles.kpiTile}>
+              <span className={styles.kpiLabel}>
+                {hasInn2 ? `${inn2Team.code} RR` : 'Powerplay'}
+              </span>
+              <span className={`${styles.kpiValue} ${hasInn2 ? styles.kpiChase : ''}`}>
+                {hasInn2 ? inn2Rpo : `0–${powerplayOvers} ov`}
+              </span>
+            </div>
+            <div className={styles.kpiTile}>
+              <span className={styles.kpiLabel}>
+                {liveDelta !== null ? 'vs Par' : targetRuns ? 'Target' : 'Overs'}
+              </span>
+              <span
+                className={`${styles.kpiValue} ${
+                  liveDelta !== null ? (liveDelta >= 0 ? styles.kpiGreen : styles.kpiChase) : ''
+                }`}
+              >
+                {liveDelta !== null
+                  ? liveDelta === 0
+                    ? 'Level'
+                    : `${liveDelta > 0 ? '+' : ''}${liveDelta}`
+                  : targetRuns ?? maxOvers}
+              </span>
+            </div>
+          </div>
+
           <div className={styles.chartWrap}>
             <svg
               viewBox={`0 0 ${width} ${height}`}
@@ -943,6 +1133,34 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
               onMouseMove={handleChartMouseMove}
               onMouseLeave={() => setHoverOver(null)}
             >
+              <defs>
+                <linearGradient id={`area1-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.01" />
+                </linearGradient>
+                <linearGradient id={`area2-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#ef4444" stopOpacity="0.2" />
+                  <stop offset="100%" stopColor="#ef4444" stopOpacity="0.01" />
+                </linearGradient>
+              </defs>
+
+              {/* Subtle Powerplay zone band */}
+              <rect
+                x={padLeft}
+                y={padTop}
+                width={toX(powerplayOvers) - padLeft}
+                height={plotH}
+                className={styles.ppBand}
+              />
+              <text
+                x={(padLeft + toX(powerplayOvers)) / 2}
+                y={padTop + 12}
+                textAnchor="middle"
+                className={styles.ppLabel}
+              >
+                PP
+              </text>
+
               {/* Horizontal gridlines & Y labels */}
               {yTicks.map((tick) => {
                 const y = toY(tick);
@@ -974,14 +1192,14 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
                   <g key={`x-${ov}`}>
                     <line
                       x1={x}
-                      y1={padTop + plotH}
+                      y1={baseY}
                       x2={x}
-                      y2={padTop + plotH + 4}
+                      y2={baseY + 4}
                       className={styles.axisLine}
                     />
                     <text
                       x={x}
-                      y={padTop + plotH + 18}
+                      y={baseY + 18}
                       textAnchor="middle"
                       className={styles.axisText}
                     >
@@ -991,9 +1209,16 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
                 );
               })}
 
-              {/* Target line for chase */}
+              {/* Target line & Required Rate par diagonal */}
               {targetRuns !== null && targetRuns <= yMax && (
                 <g>
+                  <line
+                    x1={padLeft}
+                    y1={baseY}
+                    x2={toX(maxOvers)}
+                    y2={toY(targetRuns)}
+                    className={styles.parLine}
+                  />
                   <line
                     x1={padLeft}
                     y1={toY(targetRuns)}
@@ -1002,7 +1227,7 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
                     className={styles.targetLine}
                   />
                   <text
-                    x={width - padRight - 4}
+                    x={width - padRight - 2}
                     y={Math.max(12, toY(targetRuns) - 5)}
                     textAnchor="end"
                     className={styles.targetLabel}
@@ -1012,22 +1237,46 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
                 </g>
               )}
 
+              {/* Gradient area fills under curves */}
+              {hasInn1 && <path d={curve1.area} fill={`url(#area1-${uid})`} />}
+              {hasInn2 && <path d={curve2.area} fill={`url(#area2-${uid})`} />}
+
               {/* Hover crosshair */}
               {inspectedOver !== null && (
                 <line
                   x1={toX(inspectedOver)}
                   y1={padTop}
                   x2={toX(inspectedOver)}
-                  y2={padTop + plotH}
+                  y2={baseY}
                   className={styles.crosshair}
                 />
               )}
 
-              {/* Innings 1 curve */}
-              {hasInn1 && <path d={pathInn1} className={styles.lineInn1} />}
+              {/* Innings curves */}
+              {hasInn1 && <path d={curve1.line} className={`${styles.lineInn1} ${styles.lineDraw}`} />}
+              {hasInn2 && <path d={curve2.line} className={`${styles.lineInn2} ${styles.lineDraw}`} />}
 
-              {/* Innings 2 curve */}
-              {hasInn2 && <path d={pathInn2} className={styles.lineInn2} />}
+              {/* Live pulsing endpoint dots */}
+              {hasInn1 && end1 && match.currentInnings === 1 && match.status === 'live' && (
+                <g>
+                  <circle cx={toX(end1.overProgress)} cy={toY(end1.runs)} r={9} className={styles.pulseRingGreen} />
+                  <circle cx={toX(end1.overProgress)} cy={toY(end1.runs)} r={4.2} className={styles.liveDotGreen} />
+                </g>
+              )}
+              {hasInn2 && end2 && match.currentInnings === 2 && match.status === 'live' && (
+                <g>
+                  <circle cx={toX(end2.overProgress)} cy={toY(end2.runs)} r={9} className={styles.pulseRingChase} />
+                  <circle cx={toX(end2.overProgress)} cy={toY(end2.runs)} r={4.2} className={styles.liveDotChase} />
+                </g>
+              )}
+
+              {/* Interactive snap dots on hover */}
+              {inspectedOver !== null && snap1 && (
+                <circle cx={toX(inspectedOver)} cy={toY(snap1.runs)} r={4.5} className={styles.liveDotGreen} />
+              )}
+              {inspectedOver !== null && snap2 && (
+                <circle cx={toX(inspectedOver)} cy={toY(snap2.runs)} r={4.5} className={styles.liveDotChase} />
+              )}
 
               {/* Wicket markers on Innings 1 line */}
               {series1.wickets.map((w) => {
@@ -1101,7 +1350,7 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
             {activeWicket ? (
               <>
                 <span className={styles.inspectTitle}>
-                  Wicket {activeWicket.wickets} · Ov {activeWicket.overLabel}
+                  W{activeWicket.wickets} · Ov {activeWicket.overLabel}
                 </span>
                 <div className={styles.inspectTeams}>
                   <span className={styles.inspectTeamStat}>
@@ -1120,7 +1369,7 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
               </>
             ) : inspectedOver !== null && (snap1 || snap2) ? (
               <>
-                <span className={styles.inspectTitle}>After Over {inspectedOver}</span>
+                <span className={styles.inspectTitle}>Over {inspectedOver}</span>
                 <div className={styles.inspectTeams}>
                   {snap1 && (
                     <span className={styles.inspectTeamStat}>
@@ -1139,15 +1388,15 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
                       {snap2.runs === snap1.runs
                         ? 'Scores level'
                         : snap2.runs > snap1.runs
-                          ? `${inn2Team.code} +${snap2.runs - snap1.runs} ahead`
-                          : `${inn2Team.code} ${snap1.runs - snap2.runs} behind`}
+                          ? `${inn2Team.code} +${snap2.runs - snap1.runs}`
+                          : `${inn2Team.code} -${snap1.runs - snap2.runs}`}
                     </span>
                   )}
                 </div>
               </>
             ) : (
               <span className={styles.inspectHint}>
-                Hover over the graph to compare scores at any over, or hover any W marker for dismissal details.
+                Hover the curve to compare scores · click any W pin or chip below for dismissal info.
               </span>
             )}
           </div>
@@ -1162,12 +1411,20 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
                   </h4>
                   <div className={styles.fowList}>
                     {series1.wickets.map((w) => (
-                      <span key={w.seq} className={styles.fowPill}>
+                      <button
+                        key={w.seq}
+                        type="button"
+                        className={`${styles.fowPill} ${
+                          activeWicket?.seq === w.seq ? styles.fowPillActive : ''
+                        }`}
+                        onClick={() => setActiveWicket(w)}
+                        onMouseEnter={() => setActiveWicket(w)}
+                      >
                         <span className={styles.fowScore}>
                           {w.runs}-{w.wickets}
                         </span>
                         {w.batterName} ({w.overLabel})
-                      </span>
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -1181,12 +1438,20 @@ export function ChaseGraph({ details, recentBalls }: ChaseGraphProps) {
                   </h4>
                   <div className={styles.fowList}>
                     {series2.wickets.map((w) => (
-                      <span key={w.seq} className={styles.fowPill}>
+                      <button
+                        key={w.seq}
+                        type="button"
+                        className={`${styles.fowPill} ${
+                          activeWicket?.seq === w.seq ? styles.fowPillActive : ''
+                        }`}
+                        onClick={() => setActiveWicket(w)}
+                        onMouseEnter={() => setActiveWicket(w)}
+                      >
                         <span className={styles.fowScore}>
                           {w.runs}-{w.wickets}
                         </span>
                         {w.batterName} ({w.overLabel})
-                      </span>
+                      </button>
                     ))}
                   </div>
                 </div>

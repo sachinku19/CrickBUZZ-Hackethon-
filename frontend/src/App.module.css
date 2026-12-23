@@ -468,7 +468,40 @@
 
 @media (min-width: 960px) {
   .grid {
-    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.commentaryPane {
+  min-width: 0;
+}
+
+.hiddenOnMobile {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .hiddenOnMobile {
+    display: block;
+  }
+}
+
+.tabContentPane {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: tabPanelIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes tabPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 

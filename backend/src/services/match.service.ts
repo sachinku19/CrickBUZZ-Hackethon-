@@ -24,6 +24,7 @@ import {
   scoreCompletedOverInTx,
   type ScoredOverSummary,
 } from './prediction.service.js';
+import { invalidateRankingsCache } from './rankings.service.js';
 
 export interface FormattedBall {
   id: number;
@@ -567,6 +568,11 @@ export async function simulateNextBall(
       activeBalls = [];
     }
 
+    const nextBatTeam = nextBatId === match.teamA.id ? match.teamA : match.teamB;
+    const nextBowlTeam = nextBowlId === match.teamA.id ? match.teamA : match.teamB;
+    const freshInnings = willSwitchInnings || willResetLoop;
+    const simTarget = context.innings === 2 ? targetRuns ?? (willSwitchInnings ? summary.runs + 1 : undefined) : undefined;
+
     const override = options.outcomeOverride;
     const outcome: DeliveryOutcome = override
       ? {
@@ -576,7 +582,16 @@ export async function simulateNextBall(
           isWicket: override.isWicket ?? false,
           wicketType: override.isWicket ? override.wicketType ?? 'caught' : null,
         }
-      : pickSimulatedOutcome();
+      : pickSimulatedOutcome(Math.random, {
+          battingTeamCode: nextBatTeam.code,
+          bowlingTeamCode: nextBowlTeam.code,
+          innings: context.innings,
+          targetRuns: simTarget,
+          currentRuns: freshInnings ? 0 : summary.runs,
+          currentWickets: freshInnings ? 0 : summary.wickets,
+          legalBalls: freshInnings ? 0 : summary.legalBalls,
+          maxOvers: match.oversPerInnings,
+        });
 
     const nextSeq = match.lastSeq + 1;
     const isLegal = isLegalDelivery(outcome.extraType);
@@ -715,6 +730,7 @@ export async function simulateNextBall(
   });
 
   invalidateMatchesCache();
+  invalidateRankingsCache();
 
   // Broadcast strictly AFTER MySQL transaction commits.
   // Include full atomic innings1/innings2 stats so clients update EVERY number

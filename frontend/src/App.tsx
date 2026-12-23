@@ -27,6 +27,7 @@ import {
   fetchMatchDetails,
   fetchMatches,
   fetchMyPredictions,
+  fetchRankings,
 } from './api/client.ts';
 import { AdminPanel } from './components/AdminPanel.tsx';
 import { AskMatchPanel } from './components/AskMatchPanel.tsx';
@@ -39,10 +40,12 @@ import { CricketLoader } from './components/CricketLoader.tsx';
 import { FloatingReactionsLayer, type FloatingReaction } from './components/LiveReactions.tsx';
 import { MatchHeroWinCard } from './components/MatchHeroWinCard.tsx';
 import { MatchesPage, type FormatFilter, type StatusFilter } from './components/MatchesPage.tsx';
+import { MatchNewsFeed } from './components/MatchNewsFeed.tsx';
 import { NewsArticlePage } from './components/NewsArticlePage.tsx';
 import { OversPanel } from './components/OversPanel.tsx';
 import { PlayerDrawer } from './components/PlayerDrawer.tsx';
 import { PredictionsPanel } from './components/PredictionsPanel.tsx';
+import { RankingsPage } from './components/RankingsPage.tsx';
 import { Scorecard } from './components/Scorecard.tsx';
 import { Scoreboard, type ScoreboardCelebration } from './components/Scoreboard.tsx';
 import { ShareCardModal } from './components/ShareCardModal.tsx';
@@ -61,6 +64,7 @@ import type {
   MatchDetailsResponse,
   MatchSummary,
   PredictionItem,
+  RankingsResponse,
   WsFrame,
 } from './types/match.ts';
 import styles from './App.module.css';
@@ -79,9 +83,15 @@ function readNewsIdFromUrl(): string | null {
   return value || null;
 }
 
+function readRankingsFromUrl(): boolean {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('view') === 'rankings';
+}
+
 const MATCHES_CACHE_KEY = 'krikbuzz_cache_matches_v1';
 const NEWS_CACHE_KEY = 'krikbuzz_cache_news_v1';
 const EXTERNAL_CACHE_KEY = 'krikbuzz_cache_ext_v1';
+const RANKINGS_CACHE_KEY = 'krikbuzz_cache_rankings_v1';
 
 function readJsonCache<T>(key: string): T | null {
   try {
@@ -128,8 +138,16 @@ export default function App() {
   useAppleSmoothScroll();
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(() => readMatchIdFromUrl());
   const [selectedNewsId, setSelectedNewsId] = useState<string | null>(() => readNewsIdFromUrl());
+  const [showRankings, setShowRankings] = useState<boolean>(() => readRankingsFromUrl());
   const [activeTab, setActiveTab] = useState<TabKey>('commentary');
   const [showAuthModal, setShowAuthModal] = useState(false);
+
+  const [rankingsFormat, setRankingsFormat] = useState<'ALL' | 'T20' | 'ODI'>('ALL');
+  const [rankings, setRankings] = useState<RankingsResponse | null>(
+    () => readJsonCache<RankingsResponse>(RANKINGS_CACHE_KEY)
+  );
+  const [rankingsLoading, setRankingsLoading] = useState(false);
+  const [rankingsError, setRankingsError] = useState<string | null>(null);
 
   // Matches Hub & News State — hydrate synchronously from cache for instant Cricbuzz-style paint
   const [matches, setMatches] = useState<MatchSummary[]>(
@@ -203,6 +221,11 @@ export default function App() {
       return;
     }
 
+    if (!selectedMatchId && showRankings) {
+      document.title = 'Team & Player Rankings | KrikBuzz';
+      return;
+    }
+
     if (!selectedMatchId && selectedNewsId) {
       const article = newsArticles.find((a) => a.id === selectedNewsId);
       document.title = article ? `${article.headline} | KrikBuzz` : 'Cricket News | KrikBuzz';
@@ -223,7 +246,7 @@ export default function App() {
     }
 
     document.title = 'KrikBuzz';
-  }, [details, matches, newsArticles, selectedMatchId, selectedNewsId]);
+  }, [details, matches, newsArticles, selectedMatchId, selectedNewsId, showRankings]);
 
   // Smart headroom scroll: hide brand bar on downward scroll, reveal on slight upward scroll
   useEffect(() => {
@@ -262,7 +285,7 @@ export default function App() {
   }, []);
 
   const navigateToMatch = useCallback((matchId: string | null) => {
-    if (matchId === selectedMatchIdRef.current && !selectedNewsId) {
+    if (matchId === selectedMatchIdRef.current && !selectedNewsId && !showRankings) {
       return;
     }
     if (refreshTimerRef.current) {
@@ -274,6 +297,7 @@ export default function App() {
 
     const url = new URL(window.location.href);
     url.searchParams.delete('news');
+    url.searchParams.delete('view');
     if (matchId) {
       url.searchParams.set('match', matchId);
     } else {
@@ -281,6 +305,7 @@ export default function App() {
     }
     window.history.pushState({}, '', url.toString());
     setSelectedNewsId(null);
+    setShowRankings(false);
     setSelectedMatchId(matchId);
     setActiveTab('commentary');
     setActivePlayerId(null);
@@ -290,11 +315,12 @@ export default function App() {
     setError(null);
     setWsTarget(matchId ? null : { matchId: 'all', since: 0 });
     window.scrollTo({ top: 0, behavior: 'auto' });
-  }, [selectedNewsId]);
+  }, [selectedNewsId, showRankings]);
 
   const navigateToNews = useCallback((articleId: string | null) => {
     const url = new URL(window.location.href);
     url.searchParams.delete('match');
+    url.searchParams.delete('view');
     if (articleId) {
       url.searchParams.set('news', articleId);
     } else {
@@ -302,16 +328,53 @@ export default function App() {
     }
     window.history.pushState({}, '', url.toString());
     setSelectedMatchId(null);
+    setShowRankings(false);
     setSelectedNewsId(articleId);
     setCelebration(null);
     setError(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const navigateToRankings = useCallback(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('match');
+    url.searchParams.delete('news');
+    url.searchParams.set('view', 'rankings');
+    window.history.pushState({}, '', url.toString());
+    selectedMatchIdRef.current = null;
+    setSelectedMatchId(null);
+    setSelectedNewsId(null);
+    setShowRankings(true);
+    setCelebration(null);
+    setError(null);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const loadRankings = useCallback(async (fmt: 'ALL' | 'T20' | 'ODI' = rankingsFormat) => {
+    setRankingsLoading(true);
+    setRankingsError(null);
+    try {
+      const res = await fetchRankings(fmt);
+      setRankings(res);
+      if (fmt === 'ALL') writeJsonCache(RANKINGS_CACHE_KEY, res);
+    } catch (err) {
+      setRankingsError(err instanceof Error ? err.message : 'Unable to load rankings.');
+    } finally {
+      setRankingsLoading(false);
+    }
+  }, [rankingsFormat]);
+
+  useEffect(() => {
+    if (showRankings) {
+      void loadRankings(rankingsFormat);
+    }
+  }, [showRankings, rankingsFormat, loadRankings]);
+
   useEffect(() => {
     const onPopState = () => {
       setSelectedMatchId(readMatchIdFromUrl());
       setSelectedNewsId(readNewsIdFromUrl());
+      setShowRankings(readRankingsFromUrl());
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -327,15 +390,15 @@ export default function App() {
           prev.length === 0
             ? res.matches
             : (() => {
-                const prevById = new Map(prev.map((m) => [m.id, m]));
-                return res.matches.map((incoming) => {
-                  const existing = prevById.get(incoming.id);
-                  if (existing && existing.lastSeq > incoming.lastSeq) {
-                    return existing;
-                  }
-                  return incoming;
-                });
-              })();
+              const prevById = new Map(prev.map((m) => [m.id, m]));
+              return res.matches.map((incoming) => {
+                const existing = prevById.get(incoming.id);
+                if (existing && existing.lastSeq > incoming.lastSeq) {
+                  return existing;
+                }
+                return incoming;
+              });
+            })();
         writeJsonCache(MATCHES_CACHE_KEY, next);
         return next;
       });
@@ -493,44 +556,44 @@ export default function App() {
                 bowlingTeam: sb.bowlingTeam ?? m.scoreboard.bowlingTeam,
                 ...(sb.innings1 && sb.innings2
                   ? {
-                      innings1: {
-                        teamId: inn1TeamId,
-                        runs: sb.innings1.runs,
-                        wickets: sb.innings1.wickets,
-                        overs: sb.innings1.overs,
-                        legalBalls: sb.innings1.legalBalls,
-                      },
-                      innings2: {
-                        teamId: inn2TeamId,
-                        runs: sb.innings2.runs,
-                        wickets: sb.innings2.wickets,
-                        overs: sb.innings2.overs,
-                        legalBalls: sb.innings2.legalBalls,
-                      },
-                    }
+                    innings1: {
+                      teamId: inn1TeamId,
+                      runs: sb.innings1.runs,
+                      wickets: sb.innings1.wickets,
+                      overs: sb.innings1.overs,
+                      legalBalls: sb.innings1.legalBalls,
+                    },
+                    innings2: {
+                      teamId: inn2TeamId,
+                      runs: sb.innings2.runs,
+                      wickets: sb.innings2.wickets,
+                      overs: sb.innings2.overs,
+                      legalBalls: sb.innings2.legalBalls,
+                    },
+                  }
                   : sb.currentInnings === 1
                     ? {
-                        innings1: {
-                          teamId: inn1TeamId,
-                          runs: sb.runs,
-                          wickets: sb.wickets,
-                          overs: sb.overs,
-                          legalBalls: frame.isLegal
-                            ? (prevInn1?.legalBalls ?? 0) + 1
-                            : prevInn1?.legalBalls ?? 0,
-                        },
-                      }
+                      innings1: {
+                        teamId: inn1TeamId,
+                        runs: sb.runs,
+                        wickets: sb.wickets,
+                        overs: sb.overs,
+                        legalBalls: frame.isLegal
+                          ? (prevInn1?.legalBalls ?? 0) + 1
+                          : prevInn1?.legalBalls ?? 0,
+                      },
+                    }
                     : {
-                        innings2: {
-                          teamId: inn2TeamId,
-                          runs: sb.runs,
-                          wickets: sb.wickets,
-                          overs: sb.overs,
-                          legalBalls: frame.isLegal
-                            ? (prevInn2?.legalBalls ?? 0) + 1
-                            : prevInn2?.legalBalls ?? 0,
-                        },
-                      }),
+                      innings2: {
+                        teamId: inn2TeamId,
+                        runs: sb.runs,
+                        wickets: sb.wickets,
+                        overs: sb.overs,
+                        legalBalls: frame.isLegal
+                          ? (prevInn2?.legalBalls ?? 0) + 1
+                          : prevInn2?.legalBalls ?? 0,
+                      },
+                    }),
               },
             };
           })
@@ -659,14 +722,14 @@ export default function App() {
         setDetails((prev) =>
           prev
             ? {
-                ...prev,
-                match: {
-                  ...prev.match,
-                  ...(frame.innings === 1
-                    ? { innings1Summary: frame.summary }
-                    : { innings2Summary: frame.summary }),
-                },
-              }
+              ...prev,
+              match: {
+                ...prev.match,
+                ...(frame.innings === 1
+                  ? { innings1Summary: frame.summary }
+                  : { innings2Summary: frame.summary }),
+              },
+            }
             : prev
         );
         void refreshMatch(selectedMatchId);
@@ -806,16 +869,15 @@ export default function App() {
 
   const suggestedOver = details
     ? (details.match.currentInnings === 2
-        ? details.scoreboard.innings2.completedOvers
-        : details.scoreboard.innings1.completedOvers) + 2
+      ? details.scoreboard.innings2.completedOvers
+      : details.scoreboard.innings1.completedOvers) + 2
     : 1;
 
   return (
     <div className={styles.page}>
       <div
-        className={`${styles.chromeFixed} ${
-          headerHidden && selectedMatchId ? styles.chromeFixedHidden : ''
-        }`}
+        className={`${styles.chromeFixed} ${headerHidden && selectedMatchId ? styles.chromeFixedHidden : ''
+          }`}
       >
         <header className={styles.headerWrap}>
           <div className={styles.topbar}>
@@ -838,11 +900,20 @@ export default function App() {
                 <div className={styles.navTabsLeft}>
                   <button
                     type="button"
-                    className={`${styles.tab} ${!selectedNewsId ? styles.tabActive : ''}`}
+                    className={`${styles.tab} ${!selectedNewsId && !showRankings ? styles.tabActive : ''}`}
                     onClick={() => navigateToMatch(null)}
                   >
                     <LayoutGrid size={14} aria-hidden="true" />
                     All Matches
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`${styles.tab} ${showRankings ? styles.tabActive : ''}`}
+                    onClick={navigateToRankings}
+                  >
+                    <Trophy size={14} aria-hidden="true" />
+                    Rankings
                   </button>
 
                   {selectedNewsId && (
@@ -853,18 +924,28 @@ export default function App() {
                   )}
                 </div>
               ) : (
-                <button
-                  type="button"
-                  className={styles.backBtn}
-                  onClick={() => navigateToMatch(null)}
-                >
-                  <ArrowLeft size={14} aria-hidden="true" />
-                  Back to Matches
-                </button>
+                <div className={styles.navTabsLeft}>
+                  <button
+                    type="button"
+                    className={styles.backBtn}
+                    onClick={() => navigateToMatch(null)}
+                  >
+                    <ArrowLeft size={14} aria-hidden="true" />
+                    Matches
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.tab}
+                    onClick={navigateToRankings}
+                  >
+                    <Trophy size={14} aria-hidden="true" />
+                    Rankings
+                  </button>
+                </div>
               )}
             </div>
 
-            {!selectedMatchId && !selectedNewsId && (
+            {!selectedMatchId && !selectedNewsId && !showRankings && (
               <div className={styles.navInlineFilters}>
                 <div className={styles.pillGroup} role="group" aria-label="Filter by status">
                   {(['all', 'live', 'upcoming', 'completed'] as StatusFilter[]).map((s) => (
@@ -899,7 +980,7 @@ export default function App() {
             )}
 
             <div className={styles.authArea}>
-              {!selectedMatchId && !selectedNewsId && (
+              {!selectedMatchId && !selectedNewsId && !showRankings && (
                 <button
                   type="button"
                   className={styles.refreshBtn}
@@ -954,35 +1035,35 @@ export default function App() {
         {selectedMatchId && (
           <div className={styles.subNavWrap}>
             <div className={styles.matchStrip} aria-label="Switch matches">
-            {matches.map((m) => {
-              const chipLive = m.status === 'live' || m.status === 'innings_break';
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  className={`${styles.matchChip} ${m.id === selectedMatchId ? styles.matchChipActive : ''}`}
-                  onClick={() => navigateToMatch(m.id)}
-                >
-                  <Avatar name={m.teamA.code} imageUrl={m.teamA.logoUrl} size={18} tone="tertiary" />
-                  <span>{m.teamA.code} vs</span>
-                  <Avatar name={m.teamB.code} imageUrl={m.teamB.logoUrl} size={18} tone="primary" />
-                  <span>{m.teamB.code}</span>
-                  {m.lastSeq > 0 && (
-                    <span className={styles.chipScore}>
-                      {m.scoreboard.runs}/{m.scoreboard.wickets} ({m.scoreboard.overs} ov)
-                    </span>
-                  )}
-                  {chipLive ? (
-                    <span className={styles.chipLiveTag}>
-                      <span className={styles.miniLiveDot} aria-hidden="true" />
-                      LIVE
-                    </span>
-                  ) : (
-                    <span className={styles.chipStatusTag}>{m.status.toUpperCase()}</span>
-                  )}
-                </button>
-              );
-            })}
+              {matches.map((m) => {
+                const chipLive = m.status === 'live' || m.status === 'innings_break';
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className={`${styles.matchChip} ${m.id === selectedMatchId ? styles.matchChipActive : ''}`}
+                    onClick={() => navigateToMatch(m.id)}
+                  >
+                    <Avatar name={m.teamA.code} imageUrl={m.teamA.logoUrl} size={18} tone="tertiary" />
+                    <span>{m.teamA.code} vs</span>
+                    <Avatar name={m.teamB.code} imageUrl={m.teamB.logoUrl} size={18} tone="primary" />
+                    <span>{m.teamB.code}</span>
+                    {m.lastSeq > 0 && (
+                      <span className={styles.chipScore}>
+                        {m.scoreboard.runs}/{m.scoreboard.wickets} ({m.scoreboard.overs} ov)
+                      </span>
+                    )}
+                    {chipLive ? (
+                      <span className={styles.chipLiveTag}>
+                        <span className={styles.miniLiveDot} aria-hidden="true" />
+                        LIVE
+                      </span>
+                    ) : (
+                      <span className={styles.chipStatusTag}>{m.status.toUpperCase()}</span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
@@ -993,7 +1074,17 @@ export default function App() {
       />
 
       <main className={styles.shell}>
-        {!selectedMatchId && selectedNewsId ? (
+        {!selectedMatchId && showRankings ? (
+          <RankingsPage
+            data={rankings}
+            loading={rankingsLoading}
+            error={rankingsError}
+            format={rankingsFormat}
+            onChangeFormat={(fmt) => setRankingsFormat(fmt)}
+            onRefresh={() => void loadRankings(rankingsFormat)}
+            onOpenMatch={(mId) => navigateToMatch(mId)}
+          />
+        ) : !selectedMatchId && selectedNewsId ? (
           (() => {
             const activeArticle =
               newsArticles.find((a) => a.id === selectedNewsId) ?? newsArticles[0] ?? null;
@@ -1105,13 +1196,35 @@ export default function App() {
                 </nav>
 
                 <div className={styles.grid}>
-                  <div>
+                  <div
+                    className={`${styles.commentaryPane} ${activeTab !== 'commentary' ? styles.hiddenOnMobile : ''
+                      }`}
+                  >
+                    <BallFeed balls={recentBalls} details={details} />
+                  </div>
+
+                  <aside
+                    key={activeTab}
+                    className={styles.tabContentPane}
+                    aria-label={
+                      activeTab === 'commentary'
+                        ? 'Match highlights sidebar'
+                        : `${tabs.find((t) => t.key === activeTab)?.label ?? 'Match'} panel`
+                    }
+                  >
                     {activeTab === 'commentary' && (
-                      <BallFeed balls={recentBalls} details={details} />
+                      <MatchNewsFeed
+                        articles={newsArticles}
+                        loading={newsLoading}
+                        matchId={selectedMatchId}
+                        teamCodes={[details.match.teamA.code, details.match.teamB.code]}
+                        onOpenArticle={(id) => navigateToNews(id)}
+                      />
                     )}
+
                     {activeTab === 'scorecard' && (
-                  <Scorecard details={details} recentBalls={recentBalls} />
-                )}
+                      <Scorecard details={details} recentBalls={recentBalls} />
+                    )}
                     {activeTab === 'overs' && (
                       <OversPanel details={details} recentBalls={recentBalls} />
                     )}
@@ -1157,53 +1270,6 @@ export default function App() {
                         }}
                       />
                     )}
-                  </div>
-
-                  <aside className={styles.sidebar} aria-label="Match highlights sidebar">
-                    <section className={styles.sideCard}>
-                      <h3 className={styles.sideTitle}>
-                        <Trophy size={17} color="var(--secondary)" aria-hidden="true" />
-                        Top Fans
-                      </h3>
-                      {leaderboard.length === 0 ? (
-                        <p className={styles.emptySmall}>Predict the next over to top the board.</p>
-                      ) : (
-                        leaderboard.slice(0, 5).map((entry) => (
-                          <div key={entry.userId} className={styles.leaderRow}>
-                            <span>
-                              <strong>#{entry.rank}</strong> {entry.name}
-                            </span>
-                            <span className={styles.sideVal}>{entry.points} pts</span>
-                          </div>
-                        ))
-                      )}
-                      <button
-                        type="button"
-                        className={styles.sideBtn}
-                        onClick={() => setActiveTab('predict')}
-                      >
-                        <Target size={14} aria-hidden="true" />
-                        Lock Prediction
-                      </button>
-                    </section>
-
-                    <section className={styles.sideCard}>
-                      <h3 className={styles.sideTitle}>
-                        <Sparkles size={17} color="var(--tertiary)" aria-hidden="true" />
-                        Match AI
-                      </h3>
-                      <p className={styles.emptySmall}>
-                        Ask questions about scores, batters, bowlers, and live match stats.
-                      </p>
-                      <button
-                        type="button"
-                        className={styles.sideBtn}
-                        onClick={() => setActiveTab('ask')}
-                      >
-                        <Sparkles size={14} aria-hidden="true" />
-                        Ask the Match
-                      </button>
-                    </section>
                   </aside>
                 </div>
               </>

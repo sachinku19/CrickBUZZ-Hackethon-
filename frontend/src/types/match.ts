@@ -279,3 +279,103 @@ export interface CricketNewsItem {
   publishedAt: string;
   matchId: string | null;
 }
+
+export interface TeamLeaderRef {
+  playerId: number;
+  name: string;
+  imageUrl: string | null;
+  valueLabel: string;
+}
+
+export interface TeamMatchResult {
+  matchId: string;
+  matchTitle: string;
+  format: string;
+  outcome: 'W' | 'L' | 'T';
+  opponent: TeamInfo;
+  teamScore: string;
+  opponentScore: string;
+  resultText: string;
+  completedAt: string;
+}
+
+export interface TeamRankingEntry {
+  rank: number;
+  team: TeamInfo;
+  squadCount: number;
+  played: number;
+  liveCount: number;
+  upcomingCount: number;
+  wins: number;
+  losses: number;
+  ties: number;
+  winPct: number;
+  points: number;
+  runsFor: number;
+  oversFor: string;
+  runsAgainst: number;
+  oversAgainst: string;
+  nrr: number;
+  rating: number;
+  form: Array<'W' | 'L' | 'T'>;
+  results: TeamMatchResult[];
+  totalRunsScored: number;
+  totalWicketsTaken: number;
+  bestBatter: TeamLeaderRef | null;
+  bestBowler: TeamLeaderRef | null;
+}
+
+export interface PlayerCareerEntry {
+  rank: number;
+  playerId: number;
+  name: string;
+  role: string;
+  jerseyNumber: number | null;
+  imageUrl: string | null;
+  team: TeamInfo;
+  matches: number;
+  battingInnings: number;
+  runs: number;
+  ballsFaced: number;
+  highestScore: number;
+  highestNotOut: boolean;
+  dismissals: number;
+  notOuts: number;
+  battingAvg: number;
+  strikeRate: number;
+  fours: number;
+  sixes: number;
+  fifties: number;
+  hundreds: number;
+  battingRating: number;
+  bowlingInnings: number;
+  legalBallsBowled: number;
+  oversBowled: string;
+  runsConceded: number;
+  wickets: number;
+  bestWickets: number;
+  bestRuns: number;
+  bestFigures: string;
+  economy: number;
+  bowlingAvg: number;
+  bowlingStrikeRate: number;
+  threeWickets: number;
+  bowlingRating: number;
+  allRounderRating: number;
+}
+
+export interface RankingsResponse {
+  format: string;
+  updatedAt: string;
+  totals: {
+    teams: number;
+    players: number;
+    matches: number;
+    completedMatches: number;
+    liveMatches: number;
+  };
+  teams: TeamRankingEntry[];
+  batting: PlayerCareerEntry[];
+  bowling: PlayerCareerEntry[];
+  allRounders: PlayerCareerEntry[];
+}

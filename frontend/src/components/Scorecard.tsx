@@ -47,7 +47,7 @@ export function Scorecard({ details, recentBalls }: ScorecardProps) {
       <section className={styles.card} aria-label="Batting scorecard">
         <div className={styles.cardHeader}>
           <div className={styles.headerLeft}>
-            <Award size={17} color="var(--primary)" aria-hidden="true" />
+            <Award size={15} color="var(--primary)" aria-hidden="true" />
             <h3>Batting</h3>
           </div>
           {isActiveInnings && (
@@ -78,7 +78,7 @@ export function Scorecard({ details, recentBalls }: ScorecardProps) {
                 <tr key={b.playerId} className={onStrike ? styles.activeRow : undefined}>
                   <td>
                     <div className={styles.playerCell}>
-                      <Avatar name={b.name} imageUrl={b.imageUrl} size={28} tone="tertiary" />
+                      <Avatar name={b.name} imageUrl={b.imageUrl} size={22} tone="tertiary" />
                       <div className={styles.playerNameStack}>
                         <span>
                           {b.name}
@@ -122,7 +122,7 @@ export function Scorecard({ details, recentBalls }: ScorecardProps) {
       <section className={styles.card} aria-label="Bowling scorecard">
         <div className={styles.cardHeader}>
           <div className={styles.headerLeft}>
-            <Shield size={17} color="var(--secondary)" aria-hidden="true" />
+            <Shield size={15} color="var(--secondary)" aria-hidden="true" />
             <h3>Bowling</h3>
           </div>
           {isActiveInnings && (
@@ -152,7 +152,7 @@ export function Scorecard({ details, recentBalls }: ScorecardProps) {
                 <tr key={b.playerId} className={isBowling ? styles.activeRow : undefined}>
                   <td>
                     <div className={styles.playerCell}>
-                      <Avatar name={b.name} imageUrl={b.imageUrl} size={26} tone="primary" />
+                      <Avatar name={b.name} imageUrl={b.imageUrl} size={22} tone="primary" />
                       <span>
                         {b.name}
                         {isBowling && <span className={styles.activeTag}>bowling</span>}

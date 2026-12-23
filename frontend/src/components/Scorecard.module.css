@@ -1,16 +1,16 @@
 .wrapper {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .card {
   background: var(--surface-card);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-lg);
-  padding: 20px;
+  padding: 12px 14px;
   overflow-x: auto;
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-xs);
   transition: var(--theme-transition);
 }
 
@@ -19,41 +19,44 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 12px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--outline-variant);
+  margin-bottom: 6px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--hairline);
 }
 
 .headerLeft {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
 
 .cardHeader h3 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: 0.94rem;
   font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .liveUpdateTag {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.62rem;
   font-weight: 600;
   color: var(--on-secondary-container);
   background: var(--secondary-container);
-  padding: 2px 8px;
+  padding: 2px 7px;
   border-radius: var(--radius-pill);
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 .activeDot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: var(--secondary);
 }
@@ -63,39 +66,46 @@
 }
 
 .activeTag {
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-family: var(--font-body);
+  font-size: 0.58rem;
   font-weight: 700;
   text-transform: uppercase;
   color: var(--on-secondary-container);
   background: var(--secondary-container);
-  padding: 1px 6px;
+  padding: 1px 5px;
   border-radius: var(--radius-pill);
-  margin-left: 6px;
+  margin-left: 5px;
+  vertical-align: middle;
 }
 
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.84rem;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
 }
 
 .table th {
   text-align: left;
-  padding: 8px 6px;
+  padding: 5px 5px;
   color: var(--outline);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-family: var(--font-body);
+  font-size: 0.64rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   border-bottom: 1px solid var(--outline-variant);
 }
 
 .table td {
-  padding: 10px 6px;
+  padding: 6px 5px;
   border-bottom: 1px solid var(--hairline);
   transition: background-color 280ms ease;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
 }
 
 .table tbody tr {
@@ -104,8 +114,9 @@
 
 .num {
   text-align: right !important;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.76rem;
 }
 
 .runsBold {
@@ -116,45 +127,48 @@
 .playerCell {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 7px;
   font-weight: 600;
+  min-width: 0;
 }
 
 .playerNameStack {
   display: flex;
   flex-direction: column;
-  line-height: 1.2;
+  line-height: 1.18;
+  min-width: 0;
 }
 
 .dismissalText {
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
+  font-family: var(--font-body);
+  font-size: 0.66rem;
   font-weight: 500;
   color: var(--outline);
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
 .notOutTag {
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-family: var(--font-body);
+  font-size: 0.58rem;
   font-weight: 600;
   color: var(--secondary);
   background: var(--secondary-container);
-  padding: 1px 6px;
+  padding: 1px 5px;
   border-radius: var(--radius-pill);
-  margin-left: 6px;
+  margin-left: 5px;
+  vertical-align: middle;
 }
 
 .outTag {
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-family: var(--font-body);
+  font-size: 0.62rem;
   color: var(--outline);
   margin-left: 4px;
 }
 
 .empty {
   color: var(--outline);
-  font-size: 0.86rem;
+  font-size: 0.8rem;
   margin: 0;
 }
 
@@ -163,17 +177,19 @@
   background: var(--surface-container);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-pill);
-  padding: 3px;
-  gap: 4px;
+  padding: 2px;
+  gap: 2px;
   width: fit-content;
 }
 
 .tabBtn {
-  padding: 6px 14px;
+  padding: 4px 11px;
   border-radius: var(--radius-pill);
   border: none;
   background: transparent;
-  font-size: 0.78rem;
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.73rem;
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
