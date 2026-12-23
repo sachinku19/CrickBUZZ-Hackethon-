@@ -214,6 +214,43 @@ textarea {
   }
 }
 
+/* Shared shimmer skeleton surface for instant progressive loading */
+.skeletonBlock {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--surface-container);
+}
+
+.skeletonBlock::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.42) 50%,
+    transparent 100%
+  );
+  animation: kbShimmer 1.3s ease-in-out infinite;
+}
+
+[data-theme='dark'] .skeletonBlock::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 100%
+  );
+}
+
+@keyframes kbShimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

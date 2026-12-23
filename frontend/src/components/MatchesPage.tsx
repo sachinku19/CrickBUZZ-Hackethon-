@@ -3,7 +3,6 @@ import { ArrowRight, ChevronLeft, ChevronRight, Globe, RefreshCw } from 'lucide-
 import type { CricketNewsItem, ExternalFeedResponse, MatchSummary } from '../types/match.ts';
 import { AnimatedNumber } from './AnimatedNumber.tsx';
 import { Avatar } from './Avatar.tsx';
-import { CricketLoader } from './CricketLoader.tsx';
 import { NewsSection } from './NewsSection.tsx';
 import styles from './MatchesPage.module.css';
 
@@ -98,9 +97,33 @@ export function MatchesPage({
     <div className={styles.wrapper}>
 
       {matchesLoading && matches.length === 0 ? (
-        <div className={styles.empty}>
-          <CricketLoader label="Loading live matches…" />
-        </div>
+        <section className={styles.carouselWrap} aria-label="Loading live matches" aria-busy="true">
+          <div className={styles.carouselTrack}>
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <div key={idx} className={`${styles.card} ${styles.carouselCard} ${styles.skeletonCard}`}>
+                <div className={styles.cardTop}>
+                  <span className="skeletonBlock" style={{ width: 92, height: 16 }} />
+                  <span className="skeletonBlock" style={{ width: 52, height: 16, borderRadius: 999 }} />
+                </div>
+                <span className="skeletonBlock" style={{ width: '78%', height: 15 }} />
+                <div className={styles.teamsBlock}>
+                  <div className={styles.teamRow}>
+                    <span className="skeletonBlock" style={{ width: 108, height: 18 }} />
+                    <span className="skeletonBlock" style={{ width: 74, height: 18 }} />
+                  </div>
+                  <div className={styles.teamRow}>
+                    <span className="skeletonBlock" style={{ width: 96, height: 18 }} />
+                    <span className="skeletonBlock" style={{ width: 68, height: 18 }} />
+                  </div>
+                </div>
+                <div className={styles.cardActions}>
+                  <span className="skeletonBlock" style={{ width: 112, height: 22 }} />
+                  <span className="skeletonBlock" style={{ width: 76, height: 22 }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       ) : matchesError && matches.length === 0 ? (
         <div className={styles.empty} role="alert">
           <p className={styles.errorText}>{matchesError}</p>

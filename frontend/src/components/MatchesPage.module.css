@@ -543,3 +543,9 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+.skeletonCard {
+  cursor: default;
+  pointer-events: none;
+  min-height: 138px;
+}

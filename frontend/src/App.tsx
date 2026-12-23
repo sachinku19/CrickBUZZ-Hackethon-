@@ -80,6 +80,27 @@ function readNewsIdFromUrl(): string | null {
   return value || null;
 }
 
+const MATCHES_CACHE_KEY = 'krikbuzz_cache_matches_v1';
+const NEWS_CACHE_KEY = 'krikbuzz_cache_news_v1';
+const EXTERNAL_CACHE_KEY = 'krikbuzz_cache_ext_v1';
+
+function readJsonCache<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeJsonCache(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
 function getOfflineCacheKey(matchId: string): string {
   return `krikbuzz_offline_match_${matchId}`;
 }
@@ -111,13 +132,23 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('commentary');
   const [showAuthModal, setShowAuthModal] = useState(false);
 
-  // Matches Hub & News State
-  const [matches, setMatches] = useState<MatchSummary[]>([]);
-  const [externalFeed, setExternalFeed] = useState<ExternalFeedResponse | null>(null);
-  const [matchesLoading, setMatchesLoading] = useState(false);
+  // Matches Hub & News State — hydrate synchronously from cache for instant Cricbuzz-style paint
+  const [matches, setMatches] = useState<MatchSummary[]>(
+    () => readJsonCache<MatchSummary[]>(MATCHES_CACHE_KEY) ?? []
+  );
+  const [externalFeed, setExternalFeed] = useState<ExternalFeedResponse | null>(
+    () => readJsonCache<ExternalFeedResponse>(EXTERNAL_CACHE_KEY)
+  );
+  const [matchesLoading, setMatchesLoading] = useState(
+    () => (readJsonCache<MatchSummary[]>(MATCHES_CACHE_KEY) ?? []).length === 0
+  );
   const [matchesError, setMatchesError] = useState<string | null>(null);
-  const [newsArticles, setNewsArticles] = useState<CricketNewsItem[]>([]);
-  const [newsLoading, setNewsLoading] = useState(false);
+  const [newsArticles, setNewsArticles] = useState<CricketNewsItem[]>(
+    () => readJsonCache<CricketNewsItem[]>(NEWS_CACHE_KEY) ?? []
+  );
+  const [newsLoading, setNewsLoading] = useState(
+    () => (readJsonCache<CricketNewsItem[]>(NEWS_CACHE_KEY) ?? []).length === 0
+  );
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [formatFilter, setFormatFilter] = useState<FormatFilter>('ALL');
 
@@ -246,15 +277,21 @@ export default function App() {
       const res = await fetchMatches();
       // Preserve any live WebSocket match card that is already ahead of the HTTP poll snapshot.
       setMatches((prev) => {
-        if (prev.length === 0) return res.matches;
-        const prevById = new Map(prev.map((m) => [m.id, m]));
-        return res.matches.map((incoming) => {
-          const existing = prevById.get(incoming.id);
-          if (existing && existing.lastSeq > incoming.lastSeq) {
-            return existing;
-          }
-          return incoming;
-        });
+        const next =
+          prev.length === 0
+            ? res.matches
+            : (() => {
+                const prevById = new Map(prev.map((m) => [m.id, m]));
+                return res.matches.map((incoming) => {
+                  const existing = prevById.get(incoming.id);
+                  if (existing && existing.lastSeq > incoming.lastSeq) {
+                    return existing;
+                  }
+                  return incoming;
+                });
+              })();
+        writeJsonCache(MATCHES_CACHE_KEY, next);
+        return next;
       });
       setMatchesError(null);
     } catch (err) {
@@ -270,6 +307,7 @@ export default function App() {
     try {
       const res = await fetchExternalMatches();
       setExternalFeed(res);
+      writeJsonCache(EXTERNAL_CACHE_KEY, res);
     } catch {
       // Non-fatal
     }
@@ -280,6 +318,7 @@ export default function App() {
     try {
       const res = await fetchCricketNews();
       setNewsArticles(res.articles);
+      writeJsonCache(NEWS_CACHE_KEY, res.articles);
     } catch {
       // Non-fatal
     } finally {
@@ -288,15 +327,26 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    // Load live matches first; news runs in parallel; secondary external feed defers slightly.
     void loadMatchesList();
-    void loadExternalFeed();
     void loadCricketNews();
-    // WebSocket keeps the live demo card updated ball-by-ball; keep a light sync for status changes.
-    const timer = setInterval(() => {
+    const extTimer = setTimeout(() => {
+      void loadExternalFeed();
+    }, 350);
+
+    // WebSocket handles real-time ball ticks; light background sync keeps statuses & news fresh.
+    const matchesTimer = setInterval(() => {
       void loadMatchesList();
+    }, 20_000);
+    const newsTimer = setInterval(() => {
       void loadCricketNews();
-    }, 15_000);
-    return () => clearInterval(timer);
+    }, 60_000);
+
+    return () => {
+      clearTimeout(extTimer);
+      clearInterval(matchesTimer);
+      clearInterval(newsTimer);
+    };
   }, [loadCricketNews, loadExternalFeed, loadMatchesList]);
 
   const refreshMatch = useCallback(async (matchId: string) => {

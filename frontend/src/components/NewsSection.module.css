@@ -416,6 +416,13 @@
   font-size: 0.86rem;
 }
 
+.skeletonCard {
+  cursor: default;
+  pointer-events: none;
+  min-height: 156px;
+  gap: 10px;
+}
+
 .loadMoreRow {
   display: flex;
   align-items: center;

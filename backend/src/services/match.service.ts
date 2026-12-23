@@ -93,7 +93,29 @@ function formatBall(ball: BallWithPlayers): FormattedBall {
   };
 }
 
-function toEngineBall(ball: Ball): EngineBall {
+const ENGINE_BALL_SELECT = {
+  id: true,
+  seq: true,
+  innings: true,
+  overNumber: true,
+  ballInOver: true,
+  isLegal: true,
+  runsOffBat: true,
+  extraRuns: true,
+  totalRuns: true,
+  extraType: true,
+  isWicket: true,
+  wicketType: true,
+  strikerId: true,
+  nonStrikerId: true,
+  bowlerId: true,
+  dismissedPlayerId: true,
+  fielderId: true,
+} as const;
+
+type SelectedEngineBall = Pick<Ball, keyof typeof ENGINE_BALL_SELECT>;
+
+function toEngineBall(ball: SelectedEngineBall): EngineBall {
   return {
     id: ball.id,
     seq: ball.seq,
@@ -156,7 +178,7 @@ function buildScoreboard(
     innings1BattingTeamId: number | null;
     innings2BattingTeamId: number | null;
   },
-  balls: Ball[]
+  balls: SelectedEngineBall[]
 ): ScoreboardView {
   const engineBalls = balls.map(toEngineBall);
   const innings1 = computeInningsSummary(1, engineBalls, match.oversPerInnings);
@@ -204,57 +226,107 @@ function buildScoreboard(
   };
 }
 
-export async function listMatches() {
-  const matches = await prisma.match.findMany({
-    orderBy: [{ isDemo: 'desc' }, { createdAt: 'desc' }],
-    include: {
-      teamA: { select: { id: true, code: true, name: true, logoUrl: true } },
-      teamB: { select: { id: true, code: true, name: true, logoUrl: true } },
-      balls: { orderBy: { seq: 'asc' } },
-    },
+type MatchListItem = {
+  id: string;
+  title: string;
+  format: string;
+  oversPerInnings: number;
+  status: MatchStatus;
+  currentInnings: number;
+  lastSeq: number;
+  isDemo: boolean;
+  teamA: { id: number; code: string; name: string; logoUrl: string | null };
+  teamB: { id: number; code: string; name: string; logoUrl: string | null };
+  scoreboard: {
+    runs: number;
+    wickets: number;
+    overs: string;
+    runRate: number;
+    battingTeam: { id: number; code: string; name: string; logoUrl: string | null } | null;
+    bowlingTeam: { id: number; code: string; name: string; logoUrl: string | null } | null;
+    target: number | null;
+    resultText: string | null;
+    innings1: { teamId: number; runs: number; wickets: number; overs: string; legalBalls: number };
+    innings2: { teamId: number; runs: number; wickets: number; overs: string; legalBalls: number };
+  };
+};
+
+const MATCHES_CACHE_TTL_MS = 4_000;
+let matchesCache: { data: MatchListItem[]; expiresAt: number } | null = null;
+let inFlightMatches: Promise<MatchListItem[]> | null = null;
+
+export function invalidateMatchesCache(): void {
+  matchesCache = null;
+}
+
+export async function listMatches(): Promise<MatchListItem[]> {
+  const now = Date.now();
+  if (matchesCache && matchesCache.expiresAt > now) {
+    return matchesCache.data;
+  }
+  if (inFlightMatches) {
+    return inFlightMatches;
+  }
+
+  inFlightMatches = (async () => {
+    const matches = await prisma.match.findMany({
+      orderBy: [{ isDemo: 'desc' }, { createdAt: 'desc' }],
+      include: {
+        teamA: { select: { id: true, code: true, name: true, logoUrl: true } },
+        teamB: { select: { id: true, code: true, name: true, logoUrl: true } },
+        balls: { orderBy: { seq: 'asc' }, select: ENGINE_BALL_SELECT },
+      },
+    });
+
+    const data: MatchListItem[] = matches.map((match) => {
+      const scoreboard = buildScoreboard(match, match.balls);
+      const innings1TeamId = match.innings1BattingTeamId ?? match.teamA.id;
+      const innings2TeamId = match.innings2BattingTeamId ?? match.teamB.id;
+      return {
+        id: match.id,
+        title: match.title,
+        format: match.format,
+        oversPerInnings: match.oversPerInnings,
+        status: match.status,
+        currentInnings: match.currentInnings,
+        lastSeq: match.lastSeq,
+        isDemo: match.isDemo,
+        teamA: match.teamA,
+        teamB: match.teamB,
+        scoreboard: {
+          runs: scoreboard.runs,
+          wickets: scoreboard.wickets,
+          overs: scoreboard.overs,
+          runRate: scoreboard.runRate,
+          battingTeam: scoreboard.battingTeam,
+          bowlingTeam: scoreboard.bowlingTeam,
+          target: scoreboard.target,
+          resultText: scoreboard.resultText,
+          innings1: {
+            teamId: innings1TeamId,
+            runs: scoreboard.innings1.runs,
+            wickets: scoreboard.innings1.wickets,
+            overs: scoreboard.innings1.overs,
+            legalBalls: scoreboard.innings1.legalBalls,
+          },
+          innings2: {
+            teamId: innings2TeamId,
+            runs: scoreboard.innings2.runs,
+            wickets: scoreboard.innings2.wickets,
+            overs: scoreboard.innings2.overs,
+            legalBalls: scoreboard.innings2.legalBalls,
+          },
+        },
+      };
+    });
+
+    matchesCache = { data, expiresAt: Date.now() + MATCHES_CACHE_TTL_MS };
+    return data;
+  })().finally(() => {
+    inFlightMatches = null;
   });
 
-  return matches.map((match) => {
-    const scoreboard = buildScoreboard(match, match.balls);
-    const innings1TeamId = match.innings1BattingTeamId ?? match.teamA.id;
-    const innings2TeamId = match.innings2BattingTeamId ?? match.teamB.id;
-    return {
-      id: match.id,
-      title: match.title,
-      format: match.format,
-      oversPerInnings: match.oversPerInnings,
-      status: match.status,
-      currentInnings: match.currentInnings,
-      lastSeq: match.lastSeq,
-      isDemo: match.isDemo,
-      teamA: match.teamA,
-      teamB: match.teamB,
-      scoreboard: {
-        runs: scoreboard.runs,
-        wickets: scoreboard.wickets,
-        overs: scoreboard.overs,
-        runRate: scoreboard.runRate,
-        battingTeam: scoreboard.battingTeam,
-        bowlingTeam: scoreboard.bowlingTeam,
-        target: scoreboard.target,
-        resultText: scoreboard.resultText,
-        innings1: {
-          teamId: innings1TeamId,
-          runs: scoreboard.innings1.runs,
-          wickets: scoreboard.innings1.wickets,
-          overs: scoreboard.innings1.overs,
-          legalBalls: scoreboard.innings1.legalBalls,
-        },
-        innings2: {
-          teamId: innings2TeamId,
-          runs: scoreboard.innings2.runs,
-          wickets: scoreboard.innings2.wickets,
-          overs: scoreboard.innings2.overs,
-          legalBalls: scoreboard.innings2.legalBalls,
-        },
-      },
-    };
-  });
+  return inFlightMatches;
 }
 
 function enrichInningsSummary(summary: InningsSummary, playerMap: Map<number, EnginePlayer>) {
@@ -641,6 +713,8 @@ export async function simulateNextBall(
       playerNames: Object.fromEntries(playerNameById),
     };
   });
+
+  invalidateMatchesCache();
 
   // Broadcast strictly AFTER MySQL transaction commits.
   // Include full atomic innings1/innings2 stats so clients update EVERY number

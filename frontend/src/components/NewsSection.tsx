@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { ArrowRight, ChevronDown, Clock, Newspaper } from 'lucide-react';
 import type { CricketNewsItem } from '../types/match.ts';
 import { Avatar } from './Avatar.tsx';
-import { CricketLoader } from './CricketLoader.tsx';
 import styles from './NewsSection.module.css';
 
 interface NewsSectionProps {
@@ -132,8 +131,20 @@ export function NewsSection({ articles, loading, onOpenArticle }: NewsSectionPro
       </div>
 
       {loading && articles.length === 0 ? (
-        <div className={styles.empty}>
-          <CricketLoader label="Loading latest cricket stories…" compact />
+        <div className={styles.bentoGrid} aria-label="Loading cricket stories" aria-busy="true">
+          {[styles.cardWideLeft, styles.cardFeature, styles.cardTrio, styles.cardTrio, styles.cardTrio].map(
+            (spanClass, idx) => (
+              <div
+                key={idx}
+                className={`${styles.card} ${styles.skeletonCard} ${spanClass}`}
+              >
+                <span className="skeletonBlock" style={{ width: 110, height: 18, borderRadius: 999 }} />
+                <span className="skeletonBlock" style={{ width: '88%', height: 20 }} />
+                <span className="skeletonBlock" style={{ width: '65%', height: 14 }} />
+                <span className="skeletonBlock" style={{ width: '40%', height: 12, marginTop: 'auto' }} />
+              </div>
+            )
+          )}
         </div>
       ) : filtered.length === 0 ? (
         <div className={styles.empty}>No news stories match this filter.</div>

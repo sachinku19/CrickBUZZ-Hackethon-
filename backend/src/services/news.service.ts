@@ -36,7 +36,29 @@ export interface CricketNewsItem {
   matchId: string | null;
 }
 
-function toEngineBall(ball: Ball): EngineBall {
+const NEWS_BALL_SELECT = {
+  id: true,
+  seq: true,
+  innings: true,
+  overNumber: true,
+  ballInOver: true,
+  isLegal: true,
+  runsOffBat: true,
+  extraRuns: true,
+  totalRuns: true,
+  extraType: true,
+  isWicket: true,
+  wicketType: true,
+  strikerId: true,
+  nonStrikerId: true,
+  bowlerId: true,
+  dismissedPlayerId: true,
+  fielderId: true,
+} as const;
+
+type SelectedNewsBall = Pick<Ball, keyof typeof NEWS_BALL_SELECT>;
+
+function toEngineBall(ball: SelectedNewsBall): EngineBall {
   return {
     id: ball.id,
     seq: ball.seq,
@@ -62,14 +84,39 @@ function formatRoleLabel(role: string): string {
   return role.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+const NEWS_CACHE_TTL_MS = 25_000;
+let newsCache: { data: CricketNewsItem[]; expiresAt: number } | null = null;
+let inFlightNews: Promise<CricketNewsItem[]> | null = null;
+
 export async function getCricketNews(): Promise<CricketNewsItem[]> {
+  const now = Date.now();
+  if (newsCache && newsCache.expiresAt > now) {
+    return newsCache.data;
+  }
+  if (inFlightNews) {
+    return inFlightNews;
+  }
+
+  inFlightNews = computeCricketNews()
+    .then((data) => {
+      newsCache = { data, expiresAt: Date.now() + NEWS_CACHE_TTL_MS };
+      return data;
+    })
+    .finally(() => {
+      inFlightNews = null;
+    });
+
+  return inFlightNews;
+}
+
+async function computeCricketNews(): Promise<CricketNewsItem[]> {
   const [matches, teams] = await Promise.all([
     prisma.match.findMany({
       orderBy: [{ isDemo: 'desc' }, { updatedAt: 'desc' }],
       include: {
         teamA: { select: { id: true, code: true, name: true, logoUrl: true } },
         teamB: { select: { id: true, code: true, name: true, logoUrl: true } },
-        balls: { orderBy: { seq: 'asc' } },
+        balls: { orderBy: { seq: 'asc' }, select: NEWS_BALL_SELECT },
       },
     }),
     prisma.team.findMany({
