@@ -3,6 +3,10 @@ import { prisma } from '../config/db.js';
 import { NotFoundError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 import { deleteImage, uploadImageFromBuffer } from './cloudinary.service.js';
+import { computeInningsSummary, type EngineBall } from './cricket-engine.service.js';
+import { invalidateMatchesCache } from './match.service.js';
+import { invalidateNewsCache } from './news.service.js';
+import { invalidateRankingsCache } from './rankings.service.js';
 
 export async function listTeamsWithPlayers() {
   return prisma.team.findMany({
@@ -106,24 +110,90 @@ export async function uploadTeamLogo(teamId: number, buffer: Buffer) {
 export async function updateMatchStatus(matchId: string, status: MatchStatus) {
   const match = await prisma.match.findUnique({
     where: { id: matchId },
-    select: { id: true },
+    select: {
+      id: true,
+      status: true,
+      currentInnings: true,
+      oversPerInnings: true,
+      balls: {
+        orderBy: { seq: 'asc' },
+        select: {
+          id: true,
+          seq: true,
+          innings: true,
+          overNumber: true,
+          ballInOver: true,
+          isLegal: true,
+          runsOffBat: true,
+          extraRuns: true,
+          totalRuns: true,
+          extraType: true,
+          isWicket: true,
+          wicketType: true,
+          strikerId: true,
+          nonStrikerId: true,
+          bowlerId: true,
+          dismissedPlayerId: true,
+          fielderId: true,
+        },
+      },
+    },
   });
   if (!match) {
     throw new NotFoundError(`Match not found: ${matchId}`);
   }
 
-  return prisma.match.update({
-    where: { id: matchId },
-    data: { status },
-    select: {
-      id: true,
-      title: true,
-      status: true,
-      currentInnings: true,
-      lastSeq: true,
-      updatedAt: true,
-    },
+  let shouldRestart = false;
+  if (status === MatchStatus.live) {
+    const engineBalls = match.balls as EngineBall[];
+    const inn1Summary = computeInningsSummary(1, engineBalls, match.oversPerInnings);
+    const targetRuns = match.currentInnings === 2 ? inn1Summary.runs + 1 : undefined;
+    const currentSummary = computeInningsSummary(
+      match.currentInnings,
+      engineBalls,
+      match.oversPerInnings,
+      targetRuns
+    );
+    shouldRestart =
+      match.status === MatchStatus.completed ||
+      (match.currentInnings === 2 && currentSummary.isComplete);
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    if (shouldRestart) {
+      // Clear finished match balls so auto-simulation starts fresh immediately,
+      // while keeping lastSeq strictly rising forever so WebSockets never stall.
+      await tx.ball.deleteMany({ where: { matchId } });
+    }
+
+    return tx.match.update({
+      where: { id: matchId },
+      data: {
+        status,
+        ...(shouldRestart
+          ? {
+              currentInnings: 1,
+              innings1Summary: null,
+              innings2Summary: null,
+            }
+          : {}),
+      },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        currentInnings: true,
+        lastSeq: true,
+        updatedAt: true,
+      },
+    });
   });
+
+  invalidateMatchesCache();
+  invalidateNewsCache();
+  invalidateRankingsCache();
+
+  return { ...updated, restarted: shouldRestart };
 }
 
 export async function listBlockedChatMessages(matchId?: string, limit = 50) {

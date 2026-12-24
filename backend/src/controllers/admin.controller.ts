@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import type { MatchStatus } from '@prisma/client';
+import { MatchStatus } from '@prisma/client';
 import {
   listBlockedChatMessages,
   listTeamsWithPlayers,
@@ -7,8 +7,10 @@ import {
   uploadPlayerImage,
   uploadTeamLogo,
 } from '../services/admin.service.js';
+import { simulateNextBall } from '../services/match.service.js';
 import { BadRequestError } from '../utils/errors.js';
 import type { BlockedChatQuery, UpdateMatchStatusInput } from '../validators/admin.validator.js';
+import type { WsHub } from '../ws/hub.js';
 
 export async function listTeamsController(_req: Request, res: Response): Promise<void> {
   const teams = await listTeamsWithPlayers();
@@ -37,6 +39,17 @@ export async function updateMatchStatusController(req: Request, res: Response): 
   const matchId = String(req.params.id);
   const { status } = req.body as UpdateMatchStatusInput;
   const match = await updateMatchStatus(matchId, status as MatchStatus);
+
+  // Immediately emit the first live delivery so the user sees action with zero wait.
+  if (status === MatchStatus.live) {
+    const wsHub = req.app.locals.wsHub as WsHub | undefined;
+    try {
+      await simulateNextBall(matchId, { wsHub });
+    } catch {
+      // Non-fatal: background simulator will pick up on next tick.
+    }
+  }
+
   res.status(200).json({ match });
 }
 
