@@ -84,9 +84,13 @@ function formatRoleLabel(role: string): string {
   return role.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-const NEWS_CACHE_TTL_MS = 25_000;
+const NEWS_CACHE_TTL_MS = 4_000;
 let newsCache: { data: CricketNewsItem[]; expiresAt: number } | null = null;
 let inFlightNews: Promise<CricketNewsItem[]> | null = null;
+
+export function invalidateNewsCache(): void {
+  newsCache = null;
+}
 
 export async function getCricketNews(): Promise<CricketNewsItem[]> {
   const now = Date.now();

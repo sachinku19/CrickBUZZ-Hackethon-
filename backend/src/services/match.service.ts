@@ -24,6 +24,7 @@ import {
   scoreCompletedOverInTx,
   type ScoredOverSummary,
 } from './prediction.service.js';
+import { invalidateNewsCache } from './news.service.js';
 import { invalidateRankingsCache } from './rankings.service.js';
 
 export interface FormattedBall {
@@ -730,6 +731,7 @@ export async function simulateNextBall(
   });
 
   invalidateMatchesCache();
+  invalidateNewsCache();
   invalidateRankingsCache();
 
   // Broadcast strictly AFTER MySQL transaction commits.

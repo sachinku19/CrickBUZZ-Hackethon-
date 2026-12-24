@@ -153,6 +153,10 @@ export default function App() {
   const [matches, setMatches] = useState<MatchSummary[]>(
     () => readJsonCache<MatchSummary[]>(MATCHES_CACHE_KEY) ?? []
   );
+  const matchesRef = useRef<MatchSummary[]>(matches);
+  useEffect(() => {
+    matchesRef.current = matches;
+  }, [matches]);
   const [externalFeed, setExternalFeed] = useState<ExternalFeedResponse | null>(
     () => readJsonCache<ExternalFeedResponse>(EXTERNAL_CACHE_KEY)
   );
@@ -446,10 +450,10 @@ export default function App() {
     // WebSocket handles real-time ball ticks; light background sync keeps statuses & news fresh.
     const matchesTimer = setInterval(() => {
       void loadMatchesList();
-    }, 20_000);
+    }, 15_000);
     const newsTimer = setInterval(() => {
       void loadCricketNews();
-    }, 60_000);
+    }, 20_000);
 
     return () => {
       clearTimeout(extTimer);
@@ -525,79 +529,98 @@ export default function App() {
     }
   }, []);
 
+  const applyBallToMatchesList = useCallback((frame: Extract<WsFrame, { type: 'ball' }>) => {
+    const sb = frame.scoreboard;
+    if (!sb) return;
+    setMatches((prev) => {
+      let changed = false;
+      const next = prev.map((m) => {
+        if (m.id !== frame.matchId) return m;
+        if (frame.seq <= m.lastSeq) return m;
+        changed = true;
+        const prevInn1 = m.scoreboard.innings1;
+        const prevInn2 = m.scoreboard.innings2;
+        const inn1TeamId = sb.inn1TeamId ?? prevInn1?.teamId ?? m.teamA.id;
+        const inn2TeamId = sb.inn2TeamId ?? prevInn2?.teamId ?? m.teamB.id;
+
+        return {
+          ...m,
+          status: sb.status,
+          currentInnings: sb.currentInnings,
+          lastSeq: Math.max(m.lastSeq, frame.seq),
+          scoreboard: {
+            ...m.scoreboard,
+            runs: sb.runs,
+            wickets: sb.wickets,
+            overs: sb.overs,
+            runRate: sb.runRate,
+            target: sb.target ?? m.scoreboard.target,
+            resultText: sb.resultText ?? m.scoreboard.resultText,
+            battingTeam: sb.battingTeam ?? m.scoreboard.battingTeam,
+            bowlingTeam: sb.bowlingTeam ?? m.scoreboard.bowlingTeam,
+            ...(sb.innings1 && sb.innings2
+              ? {
+                innings1: {
+                  teamId: inn1TeamId,
+                  runs: sb.innings1.runs,
+                  wickets: sb.innings1.wickets,
+                  overs: sb.innings1.overs,
+                  legalBalls: sb.innings1.legalBalls,
+                },
+                innings2: {
+                  teamId: inn2TeamId,
+                  runs: sb.innings2.runs,
+                  wickets: sb.innings2.wickets,
+                  overs: sb.innings2.overs,
+                  legalBalls: sb.innings2.legalBalls,
+                },
+              }
+              : sb.currentInnings === 1
+                ? {
+                  innings1: {
+                    teamId: inn1TeamId,
+                    runs: sb.runs,
+                    wickets: sb.wickets,
+                    overs: sb.overs,
+                    legalBalls: frame.isLegal
+                      ? (prevInn1?.legalBalls ?? 0) + 1
+                      : prevInn1?.legalBalls ?? 0,
+                  },
+                }
+                : {
+                  innings2: {
+                    teamId: inn2TeamId,
+                    runs: sb.runs,
+                    wickets: sb.wickets,
+                    overs: sb.overs,
+                    legalBalls: frame.isLegal
+                      ? (prevInn2?.legalBalls ?? 0) + 1
+                      : prevInn2?.legalBalls ?? 0,
+                  },
+                }),
+          },
+        };
+      });
+      if (!changed) return prev;
+      writeJsonCache(MATCHES_CACHE_KEY, next);
+      return next;
+    });
+  }, []);
+
+  const handleLobbyFrame = useCallback(
+    (frame: WsFrame) => {
+      if (frame.type === 'ball') {
+        applyBallToMatchesList(frame);
+      }
+    },
+    [applyBallToMatchesList]
+  );
+
   const handleWsFrame = useCallback(
     (frame: WsFrame) => {
-      // Keep the All Matches hub cards synced live — 1 ball at a time in real time!
+      // Keep the All Matches hub cards & top match chips synced live — 1 ball at a time!
       if (frame.type === 'ball' && frame.scoreboard) {
-        const sb = frame.scoreboard;
-        setMatches((prev) =>
-          prev.map((m) => {
-            if (m.id !== frame.matchId) return m;
-            if (frame.seq <= m.lastSeq) return m;
-            const prevInn1 = m.scoreboard.innings1;
-            const prevInn2 = m.scoreboard.innings2;
-            const inn1TeamId = sb.inn1TeamId ?? prevInn1?.teamId ?? m.teamA.id;
-            const inn2TeamId = sb.inn2TeamId ?? prevInn2?.teamId ?? m.teamB.id;
-
-            return {
-              ...m,
-              status: sb.status,
-              currentInnings: sb.currentInnings,
-              lastSeq: Math.max(m.lastSeq, frame.seq),
-              scoreboard: {
-                ...m.scoreboard,
-                runs: sb.runs,
-                wickets: sb.wickets,
-                overs: sb.overs,
-                runRate: sb.runRate,
-                target: sb.target ?? m.scoreboard.target,
-                resultText: sb.resultText ?? m.scoreboard.resultText,
-                battingTeam: sb.battingTeam ?? m.scoreboard.battingTeam,
-                bowlingTeam: sb.bowlingTeam ?? m.scoreboard.bowlingTeam,
-                ...(sb.innings1 && sb.innings2
-                  ? {
-                    innings1: {
-                      teamId: inn1TeamId,
-                      runs: sb.innings1.runs,
-                      wickets: sb.innings1.wickets,
-                      overs: sb.innings1.overs,
-                      legalBalls: sb.innings1.legalBalls,
-                    },
-                    innings2: {
-                      teamId: inn2TeamId,
-                      runs: sb.innings2.runs,
-                      wickets: sb.innings2.wickets,
-                      overs: sb.innings2.overs,
-                      legalBalls: sb.innings2.legalBalls,
-                    },
-                  }
-                  : sb.currentInnings === 1
-                    ? {
-                      innings1: {
-                        teamId: inn1TeamId,
-                        runs: sb.runs,
-                        wickets: sb.wickets,
-                        overs: sb.overs,
-                        legalBalls: frame.isLegal
-                          ? (prevInn1?.legalBalls ?? 0) + 1
-                          : prevInn1?.legalBalls ?? 0,
-                      },
-                    }
-                    : {
-                      innings2: {
-                        teamId: inn2TeamId,
-                        runs: sb.runs,
-                        wickets: sb.wickets,
-                        overs: sb.overs,
-                        legalBalls: frame.isLegal
-                          ? (prevInn2?.legalBalls ?? 0) + 1
-                          : prevInn2?.legalBalls ?? 0,
-                      },
-                    }),
-              },
-            };
-          })
-        );
+        applyBallToMatchesList(frame);
       }
 
       if (!selectedMatchId || selectedMatchIdRef.current !== selectedMatchId) return;
@@ -611,43 +634,51 @@ export default function App() {
         const isLiveDelivery = !Number.isFinite(ballAgeMs) || ballAgeMs < 15_000;
 
         setRecentBalls((prev) => {
-          if (prev.some((b) => b.seq === incomingBall.seq)) return prev;
-          return [incomingBall, ...prev].slice(0, 30);
+          const nextBalls = prev.some((b) => b.seq === incomingBall.seq)
+            ? prev
+            : [incomingBall, ...prev].slice(0, 30);
+
+          setDetails((prevDetails) => {
+            if (!prevDetails || prevDetails.match.id !== selectedMatchId) return prevDetails;
+            const sb = frame.scoreboard;
+            if (!sb) return prevDetails;
+            const next: MatchDetailsResponse = {
+              ...prevDetails,
+              match: {
+                ...prevDetails.match,
+                lastSeq: Math.max(prevDetails.match.lastSeq, incomingBall.seq),
+                currentInnings: sb.currentInnings,
+                status: sb.status,
+              },
+              scoreboard: {
+                ...prevDetails.scoreboard,
+                runs: sb.runs,
+                wickets: sb.wickets,
+                legalBalls: sb.legalBalls ?? prevDetails.scoreboard.legalBalls,
+                overs: sb.overs,
+                runRate: sb.runRate,
+                currentInnings: sb.currentInnings,
+                status: sb.status,
+                lastSeq: Math.max(prevDetails.scoreboard.lastSeq, sb.lastSeq ?? incomingBall.seq),
+                target: sb.target !== undefined ? sb.target : prevDetails.scoreboard.target,
+                resultText: sb.resultText !== undefined ? sb.resultText : prevDetails.scoreboard.resultText,
+                battingTeam: sb.battingTeam ?? prevDetails.scoreboard.battingTeam,
+                bowlingTeam: sb.bowlingTeam ?? prevDetails.scoreboard.bowlingTeam,
+                innings1: sb.innings1 ?? prevDetails.scoreboard.innings1,
+                innings2: sb.innings2 ?? prevDetails.scoreboard.innings2,
+              },
+              recentBalls: nextBalls,
+            };
+            writeJsonCache(getOfflineCacheKey(selectedMatchId), next);
+            return next;
+          });
+
+          return nextBalls;
         });
 
-        setDetails((prev) => {
-          if (!prev || prev.match.id !== selectedMatchId) return prev;
-          const sb = frame.scoreboard;
-          if (!sb) return prev;
-          const next: MatchDetailsResponse = {
-            ...prev,
-            match: {
-              ...prev.match,
-              lastSeq: Math.max(prev.match.lastSeq, incomingBall.seq),
-              currentInnings: sb.currentInnings,
-              status: sb.status,
-            },
-            scoreboard: {
-              ...prev.scoreboard,
-              runs: sb.runs,
-              wickets: sb.wickets,
-              legalBalls: sb.legalBalls ?? prev.scoreboard.legalBalls,
-              overs: sb.overs,
-              runRate: sb.runRate,
-              currentInnings: sb.currentInnings,
-              status: sb.status,
-              lastSeq: Math.max(prev.scoreboard.lastSeq, sb.lastSeq ?? incomingBall.seq),
-              target: sb.target !== undefined ? sb.target : prev.scoreboard.target,
-              resultText: sb.resultText !== undefined ? sb.resultText : prev.scoreboard.resultText,
-              battingTeam: sb.battingTeam ?? prev.scoreboard.battingTeam,
-              bowlingTeam: sb.bowlingTeam ?? prev.scoreboard.bowlingTeam,
-              innings1: sb.innings1 ?? prev.scoreboard.innings1,
-              innings2: sb.innings2 ?? prev.scoreboard.innings2,
-            },
-          };
-          localStorage.setItem(getOfflineCacheKey(selectedMatchId), JSON.stringify(next));
-          return next;
-        });
+        if (isLiveDelivery && (incomingBall.isWicket || (incomingBall.isLegal && incomingBall.ballInOver === 6))) {
+          void loadCricketNews();
+        }
 
         // Only fall back to HTTP refresh if an older backend frame lacks full innings1/innings2 stats.
         const hasAtomicStats = Boolean(
@@ -762,6 +793,10 @@ export default function App() {
     wsEnabled
   );
 
+  // Keep every other match chip in the top sub-nav bar ticking live ball-by-ball
+  // even while the user is viewing a different match (e.g., completed or upcoming).
+  useMatchSocket('all', handleLobbyFrame, 0, Boolean(selectedMatchId));
+
   const handleRetryMatch = useCallback(async () => {
     if (!selectedMatchId) return;
     setLoading(true);
@@ -795,6 +830,8 @@ export default function App() {
       setLoading(false);
       setError(null);
       setWsTarget({ matchId: 'all', since: 0 });
+      void loadMatchesList();
+      void loadCricketNews();
       return;
     }
 
@@ -802,8 +839,14 @@ export default function App() {
     setLoading(true);
     setWsTarget(null);
     const cached = readOfflineCache(selectedMatchId);
-    setDetails(cached);
-    setRecentBalls(cached?.recentBalls ?? []);
+    const hubMatch = matchesRef.current.find((m) => m.id === selectedMatchId) ?? null;
+    // Never flash an outdated localStorage snapshot while online: only pre-paint it if
+    // it is at least as fresh as the live Hub card (otherwise wait for the fresh HTTP fetch).
+    const cacheIsFresh =
+      cached !== null && hubMatch !== null && cached.match.lastSeq >= hubMatch.lastSeq;
+    setDetails(cacheIsFresh ? cached : null);
+    setRecentBalls(cacheIsFresh ? cached.recentBalls : []);
+    setIsOfflineCached(false);
     setChatMessages([]);
     setLeaderboard([]);
     setMyPredictions([]);
@@ -818,9 +861,10 @@ export default function App() {
         setWsTarget({ matchId: selectedMatchId, since: cached.match.lastSeq });
       }
     });
+    void loadCricketNews();
     void refreshChat(selectedMatchId);
     void refreshPredictionsAndBoard(selectedMatchId);
-  }, [refreshChat, refreshMatch, refreshPredictionsAndBoard, selectedMatchId, setBaselineSeq]);
+  }, [loadCricketNews, loadMatchesList, refreshChat, refreshMatch, refreshPredictionsAndBoard, selectedMatchId, setBaselineSeq]);
 
   async function handleToggleNotifications() {
     if (!('Notification' in window)) {
