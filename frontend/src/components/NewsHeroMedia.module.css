@@ -150,16 +150,16 @@
 
 @media (max-width: 680px) {
   .frameHero {
-    height: 260px;
-    min-height: 260px;
+    height: 196px;
+    min-height: 196px;
   }
 
   .frameCompact {
-    height: 230px;
-    min-height: 230px;
+    height: 176px;
+    min-height: 176px;
   }
 
   .frameArticle {
-    height: 260px;
+    height: 210px;
   }
 }

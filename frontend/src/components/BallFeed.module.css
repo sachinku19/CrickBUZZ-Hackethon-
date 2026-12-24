@@ -266,3 +266,9 @@
   color: var(--outline);
   font-size: 0.88rem;
 }
+
+@media (max-width: 640px) {
+  .empty {
+    padding: 20px 10px;
+  }
+}

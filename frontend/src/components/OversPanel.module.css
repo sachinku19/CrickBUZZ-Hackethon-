@@ -197,3 +197,11 @@
     font-size: 0.72rem;
   }
 }
+
+@media (max-width: 640px) {
+  .ballCircle {
+    min-width: 23px;
+    height: 23px;
+    font-size: 0.66rem;
+  }
+}

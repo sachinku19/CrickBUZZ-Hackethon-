@@ -365,3 +365,20 @@
   align-items: center;
   gap: 10px;
 }
+
+@media (max-width: 640px) {
+  .card {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 10px 8px;
+  }
+
+  .leadCard {
+    border: none;
+    border-bottom: 1px solid var(--hairline);
+    border-radius: 0;
+    background: transparent;
+    padding: 4px 0 10px;
+  }
+}

@@ -999,3 +999,129 @@
   font-weight: 800;
   color: var(--text-primary);
 }
+
+/* Mobile: Flat edge-to-edge native-app styling (desktop untouched) */
+@media (max-width: 640px) {
+  .page {
+    gap: 0;
+  }
+
+  .heroCard {
+    border: none;
+    border-bottom: 1px solid var(--hairline);
+    border-radius: 0;
+    box-shadow: none;
+    padding: 10px 10px;
+    gap: 10px;
+  }
+
+  .title {
+    font-size: 1.05rem;
+  }
+
+  .subtitle {
+    font-size: 0.72rem;
+  }
+
+  .summaryStrip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding-top: 8px;
+  }
+
+  .summaryVal {
+    font-size: 0.96rem;
+  }
+
+  .summaryLabel {
+    font-size: 0.58rem;
+  }
+
+  .tabsRow {
+    padding: 0 4px;
+    gap: 2px;
+    background: var(--surface-card);
+    scrollbar-width: none;
+  }
+
+  .tabsRow::-webkit-scrollbar {
+    display: none;
+  }
+
+  .catTab {
+    padding: 8px 10px;
+    font-size: 0.76rem;
+    gap: 4px;
+  }
+
+  .tableCard {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 6px 8px 10px;
+  }
+
+  .tableScroll {
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tableScroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .table th {
+    padding: 6px 5px;
+    font-size: 0.6rem;
+  }
+
+  .table td {
+    padding: 8px 5px;
+    font-size: 0.75rem;
+  }
+
+  .colRank {
+    width: 36px;
+  }
+
+  .rankBadge {
+    width: 21px;
+    height: 21px;
+    font-size: 0.68rem;
+  }
+
+  .entityCell {
+    gap: 7px;
+    min-width: 138px;
+  }
+
+  .entityName {
+    font-size: 0.8rem;
+  }
+
+  .formOppPill {
+    font-size: 0.56rem;
+    padding: 1px 4px;
+  }
+
+  .hint {
+    font-size: 0.66rem;
+    margin: 8px 2px 0;
+  }
+
+  .expandedPanel {
+    padding: 10px 8px;
+    gap: 10px;
+  }
+
+  .statBox,
+  .leaderChip,
+  .resultRow,
+  .squadMiniCard {
+    border: none;
+    border-bottom: 1px solid var(--hairline);
+    border-radius: 0;
+    background: transparent;
+    padding: 7px 4px;
+  }
+}

@@ -301,3 +301,19 @@
     padding: 11px 14px;
   }
 }
+
+@media (max-width: 640px) {
+  .roleBar {
+    padding: 0 8px;
+    scrollbar-width: none;
+  }
+  .roleBar::-webkit-scrollbar {
+    display: none;
+  }
+  .groupHeader {
+    padding: 6px 10px;
+  }
+  .playerRow {
+    padding: 9px 10px;
+  }
+}

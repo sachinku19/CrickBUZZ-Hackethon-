@@ -946,22 +946,26 @@ export default function App() {
                     type="button"
                     className={`${styles.tab} ${!selectedNewsId && !showRankings ? styles.tabActive : ''}`}
                     onClick={() => navigateToMatch(null)}
+                    aria-label="All Matches"
+                    title="All Matches"
                   >
                     <LayoutGrid size={14} aria-hidden="true" />
-                    All Matches
+                    <span className={styles.navBtnLabel}>All Matches</span>
                   </button>
 
                   <button
                     type="button"
                     className={`${styles.tab} ${showRankings ? styles.tabActive : ''}`}
                     onClick={navigateToRankings}
+                    aria-label="Rankings"
+                    title="Rankings"
                   >
                     <Trophy size={14} aria-hidden="true" />
-                    Rankings
+                    <span className={styles.navBtnLabel}>Rankings</span>
                   </button>
 
                   {selectedNewsId && (
-                    <span className={`${styles.tab} ${styles.tabActive}`} style={{ cursor: 'default' }}>
+                    <span className={`${styles.tab} ${styles.tabActive} ${styles.hidePhone}`} style={{ cursor: 'default' }}>
                       <Newspaper size={14} aria-hidden="true" />
                       Cricket News
                     </span>
@@ -973,17 +977,21 @@ export default function App() {
                     type="button"
                     className={styles.backBtn}
                     onClick={() => navigateToMatch(null)}
+                    aria-label="Back to Matches"
+                    title="Back to Matches"
                   >
                     <ArrowLeft size={14} aria-hidden="true" />
-                    Matches
+                    <span className={styles.navBtnLabel}>Matches</span>
                   </button>
                   <button
                     type="button"
                     className={styles.tab}
                     onClick={navigateToRankings}
+                    aria-label="Rankings"
+                    title="Rankings"
                   >
                     <Trophy size={14} aria-hidden="true" />
-                    Rankings
+                    <span className={styles.navBtnLabel}>Rankings</span>
                   </button>
                 </div>
               )}
@@ -1061,15 +1069,27 @@ export default function App() {
                     <span className={styles.userName}>{user.name}</span>
                     <span className={styles.roleTag}>{user.role}</span>
                   </span>
-                  <button type="button" className={styles.logoutBtn} onClick={logout}>
-                    <LogOut size={12} aria-hidden="true" />
-                    Logout
+                  <button
+                    type="button"
+                    className={styles.logoutBtn}
+                    onClick={logout}
+                    aria-label="Logout"
+                    title="Logout"
+                  >
+                    <LogOut size={13} aria-hidden="true" />
+                    <span className={styles.navBtnLabel}>Logout</span>
                   </button>
                 </>
               ) : (
-                <button type="button" className={styles.authBtn} onClick={() => setShowAuthModal(true)}>
+                <button
+                  type="button"
+                  className={styles.authBtn}
+                  onClick={() => setShowAuthModal(true)}
+                  aria-label="Sign In"
+                  title="Sign In"
+                >
                   <LogIn size={13} aria-hidden="true" />
-                  Sign In
+                  <span className={styles.navBtnLabel}>Sign In</span>
                 </button>
               )}
             </div>

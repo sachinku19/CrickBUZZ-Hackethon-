@@ -642,6 +642,26 @@
   flex-wrap: nowrap;
   min-width: 0;
   flex-shrink: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.balls::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .recentStrip {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    overflow-x: visible;
+  }
+
+  .balls {
+    width: 100%;
+    flex-shrink: 0;
+  }
 }
 
 .stripLabel {
@@ -893,4 +913,105 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--outline);
+}
+
+/* Mobile-first compact flat scoreboard density (desktop untouched) */
+@media (max-width: 640px) {
+  .card {
+    border-radius: 8px;
+    border-left: none;
+    border-right: none;
+    box-shadow: none;
+  }
+
+  .matchHeader {
+    gap: 5px;
+    padding: 0 2px 6px;
+  }
+
+  .matchTitle {
+    font-size: 0.98rem;
+  }
+
+  .body {
+    padding: 8px 8px 8px;
+  }
+
+  .scoreRow {
+    gap: 6px;
+    padding: 6px 0;
+  }
+
+  .dualScoreStack {
+    max-width: 100%;
+    gap: 2px;
+  }
+
+  .dualTeamName {
+    font-size: 0.82rem;
+  }
+
+  .dualTeamActive .dualScoreNum {
+    font-size: 1.12rem;
+  }
+
+  .dualTeamDim .dualScoreNum {
+    font-size: 0.92rem;
+  }
+
+  .subRates {
+    font-size: 0.64rem;
+  }
+
+  .eventStage {
+    min-height: 36px;
+  }
+
+  .creaseHead {
+    padding: 5px 6px;
+    font-size: 0.59rem;
+  }
+
+  .creaseDataRow {
+    padding: 5px 6px;
+  }
+
+  .creasePlayerName {
+    font-size: 0.72rem;
+  }
+
+  .creaseNum {
+    font-size: 0.68rem;
+  }
+
+  .recentStrip {
+    gap: 4px;
+    padding-top: 6px;
+  }
+
+  .overGroup {
+    padding: 2px 4px;
+    gap: 3px;
+    border: none;
+    background: transparent;
+  }
+
+  .pill {
+    min-width: 19px;
+    height: 19px;
+    font-size: 0.58rem;
+    padding: 0 3px;
+  }
+
+  .actionBtn {
+    padding: 4px 7px;
+    font-size: 0.66rem;
+    gap: 3px;
+  }
+
+  .reactionsStrip {
+    gap: 5px;
+    margin-top: 6px;
+    padding-top: 6px;
+  }
 }

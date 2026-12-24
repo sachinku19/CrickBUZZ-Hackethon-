@@ -74,6 +74,16 @@
   line-height: 1;
 }
 
+@media (max-width: 900px) {
+  .bar {
+    width: 100%;
+    justify-content: space-between;
+    padding-top: 6px;
+    border-top: 1px solid var(--hairline);
+    gap: 4px;
+  }
+}
+
 @media (max-width: 640px) {
   .btnHint {
     display: none;

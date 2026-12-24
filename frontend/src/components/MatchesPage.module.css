@@ -171,11 +171,31 @@
 }
 
 @media (max-width: 640px) {
-  .navArrowLeft {
-    left: 2px;
+  .wrapper {
+    gap: 8px;
   }
-  .navArrowRight {
-    right: 2px;
+
+  .carouselTrack {
+    margin: 0 -4px;
+    padding: 2px 4px 4px;
+    gap: 8px;
+    scroll-snap-type: x mandatory;
+  }
+
+  .navArrow {
+    display: none;
+  }
+
+  .carouselCard {
+    flex: 0 0 80vw;
+    max-width: 266px;
+    scroll-snap-align: center;
+  }
+
+  .card {
+    padding: 9px 10px;
+    gap: 4px;
+    border-radius: var(--radius-md);
   }
 }
 

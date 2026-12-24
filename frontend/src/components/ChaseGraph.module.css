@@ -736,3 +736,35 @@
   color: var(--text-primary);
   font-weight: 600;
 }
+
+@media (max-width: 640px) {
+  .card {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 10px 8px;
+  }
+
+  .chartWrap {
+    border: none;
+    border-radius: 6px;
+    padding: 6px 2px 2px;
+  }
+
+  .kpiRow {
+    gap: 5px;
+  }
+
+  .kpiTile {
+    border: none;
+    padding: 6px 8px;
+  }
+
+  .partnershipRow {
+    border: none;
+    border-bottom: 1px solid var(--hairline);
+    border-radius: 0;
+    background: transparent;
+    padding: 8px 4px;
+  }
+}

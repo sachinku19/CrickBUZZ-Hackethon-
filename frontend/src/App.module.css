@@ -83,6 +83,7 @@
   .navInlineFilters {
     display: none;
   }
+
   .refreshLabel {
     display: none;
   }
@@ -404,9 +405,11 @@
     padding: 0 14px;
     gap: 8px;
   }
+
   .userName {
     display: none;
   }
+
   .navPillBar {
     padding: 7px 14px;
   }
@@ -424,8 +427,139 @@
 }
 
 @media (max-width: 640px) {
+  .page {
+    overflow-x: clip;
+  }
+
   .shell {
-    padding: 16px 14px 40px;
+    padding: 6px 4px 24px;
+    gap: 8px;
+    overflow-x: clip;
+  }
+
+  .chromeFixedHidden {
+    transform: translate3d(0, -48px, 0);
+  }
+
+  .chromeSpacerHome {
+    height: 48px;
+  }
+
+  .chromeSpacerMatch {
+    height: 86px;
+  }
+
+  .headerWrap {
+    height: 48px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    height: 47px;
+    padding: 0 8px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .brandGroup {
+    gap: 6px;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .brandLogo {
+    height: 24px;
+    max-width: 82px;
+  }
+
+  .navTabsLeft {
+    gap: 4px;
+  }
+
+  .navBtnLabel,
+  .hidePhone {
+    display: none;
+  }
+
+  .tab,
+  .backBtn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 7px;
+    gap: 0;
+  }
+
+  .refreshBtn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 7px;
+  }
+
+  .authArea {
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .roleTag,
+  .userName {
+    display: none;
+  }
+
+  .userChip {
+    padding: 2px;
+    gap: 0;
+    width: 28px;
+    height: 28px;
+    justify-content: center;
+  }
+
+  .logoutBtn,
+  .authBtn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 7px;
+  }
+
+  .matchChip {
+    padding: 4px 8px;
+    font-size: 0.7rem;
+    gap: 4px;
+  }
+
+  .chipScore {
+    font-size: 0.66rem;
+  }
+
+  .matchTabsBar {
+    top: 86px;
+    padding: 0;
+    gap: 0;
+  }
+
+  .matchTabsBarCompact {
+    top: 38px;
+  }
+
+  .matchTab {
+    padding: 7px 9px;
+    font-size: 0.73rem;
+    gap: 4px;
+  }
+
+  .heroRow {
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .grid {
+    gap: 6px;
+    min-height: 0;
   }
 }
 
@@ -499,6 +633,7 @@
     opacity: 0;
     transform: translateY(5px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
