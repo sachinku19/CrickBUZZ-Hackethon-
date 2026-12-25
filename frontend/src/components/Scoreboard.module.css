@@ -848,6 +848,20 @@
   color: var(--secondary);
 }
 
+.inningsBreakText {
+  margin: 8px 0 0;
+  padding: 0;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #d97706;
+  line-height: 1.35;
+}
+
+:global([data-theme='dark']) .inningsBreakText {
+  color: #fbbf24;
+}
+
 /* Broadcast-grade Player of the Match award card (shown when match completes) */
 .potmCard {
   margin-top: 10px;

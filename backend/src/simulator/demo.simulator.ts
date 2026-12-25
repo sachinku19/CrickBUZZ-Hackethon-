@@ -52,12 +52,11 @@ export function createDemoSimulator(wsHub: WsHub): DemoSimulator {
     if (stopped) return;
 
     try {
+      // Only auto-bowl matches explicitly in `live` status.
+      // Setting any match (including demo) to `innings_break`, `upcoming`, or `completed` pauses it immediately.
       const liveMatches = await prisma.match.findMany({
         where: {
-          OR: [
-            { id: env.DEMO_MATCH_ID },
-            { status: { in: [MatchStatus.live, MatchStatus.innings_break] } },
-          ],
+          status: MatchStatus.live,
         },
         select: { id: true },
       });

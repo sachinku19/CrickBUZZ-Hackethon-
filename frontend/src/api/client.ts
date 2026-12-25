@@ -14,6 +14,7 @@ import type {
   PublicUser,
   RankingsResponse,
   TeamWithPlayers,
+  TossEvent,
 } from '../types/match.ts';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
@@ -182,6 +183,18 @@ export function updateMatchStatus(
   return apiRequest<unknown>(
     `/api/admin/matches/${encodeURIComponent(matchId)}/status`,
     { method: 'PATCH', body: JSON.stringify({ status }) },
+    token
+  );
+}
+
+export function conductMatchToss(
+  matchId: string,
+  payload: { winnerTeamId?: number; decision?: 'bat' | 'bowl'; startLive?: boolean },
+  token: string
+): Promise<{ match: { id: string; status: MatchStatus }; toss: TossEvent }> {
+  return apiRequest<{ match: { id: string; status: MatchStatus }; toss: TossEvent }>(
+    `/api/admin/matches/${encodeURIComponent(matchId)}/toss`,
+    { method: 'POST', body: JSON.stringify(payload) },
     token
   );
 }

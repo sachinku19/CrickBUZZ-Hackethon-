@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  conductTossController,
   listBlockedChatController,
   listTeamsController,
   updateMatchStatusController,
@@ -12,6 +13,7 @@ import { validateRequest } from '../middleware/validate.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import {
   blockedChatQuerySchema,
+  conductTossSchema,
   playerIdParamSchema,
   teamIdParamSchema,
   updateMatchStatusSchema,
@@ -43,6 +45,12 @@ router.patch(
   '/matches/:id/status',
   validateRequest({ params: matchIdParamSchema, body: updateMatchStatusSchema }),
   asyncHandler(updateMatchStatusController)
+);
+
+router.post(
+  '/matches/:id/toss',
+  validateRequest({ params: matchIdParamSchema, body: conductTossSchema }),
+  asyncHandler(conductTossController)
 );
 
 router.get(

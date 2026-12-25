@@ -17,5 +17,12 @@ export const blockedChatQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 
+export const conductTossSchema = z.object({
+  winnerTeamId: z.coerce.number().int().positive().optional(),
+  decision: z.enum(['bat', 'bowl']).optional(),
+  startLive: z.boolean().optional().default(true),
+});
+
 export type UpdateMatchStatusInput = z.infer<typeof updateMatchStatusSchema>;
 export type BlockedChatQuery = z.infer<typeof blockedChatQuerySchema>;
+export type ConductTossInput = z.infer<typeof conductTossSchema>;

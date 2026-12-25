@@ -144,7 +144,10 @@ export async function updateMatchStatus(matchId: string, status: MatchStatus) {
   }
 
   let shouldRestart = false;
-  if (status === MatchStatus.live) {
+  if (status === MatchStatus.upcoming) {
+    // Switching to Upcoming always resets the fixture to a brand-new match (0/0, Innings 1).
+    shouldRestart = true;
+  } else if (status === MatchStatus.live) {
     const engineBalls = match.balls as EngineBall[];
     const inn1Summary = computeInningsSummary(1, engineBalls, match.oversPerInnings);
     const targetRuns = match.currentInnings === 2 ? inn1Summary.runs + 1 : undefined;
@@ -197,6 +200,107 @@ export async function updateMatchStatus(matchId: string, status: MatchStatus) {
   invalidateRankingsCache();
 
   return { ...updated, restarted: shouldRestart };
+}
+
+export interface ConductTossResult {
+  match: {
+    id: string;
+    title: string;
+    status: MatchStatus;
+    currentInnings: number;
+    lastSeq: number;
+    updatedAt: Date;
+  };
+  toss: {
+    matchId: string;
+    teamA: { id: number; code: string; name: string; logoUrl: string | null };
+    teamB: { id: number; code: string; name: string; logoUrl: string | null };
+    winner: { id: number; code: string; name: string; logoUrl: string | null };
+    decision: 'bat' | 'bowl';
+    battingFirst: { id: number; code: string; name: string; logoUrl: string | null };
+    bowlingFirst: { id: number; code: string; name: string; logoUrl: string | null };
+    startLive: boolean;
+    timestamp: string;
+  };
+}
+
+export async function conductMatchToss(
+  matchId: string,
+  options: { winnerTeamId?: number; decision?: 'bat' | 'bowl'; startLive?: boolean }
+): Promise<ConductTossResult> {
+  const match = await prisma.match.findUnique({
+    where: { id: matchId },
+    select: {
+      id: true,
+      title: true,
+      teamA: { select: { id: true, code: true, name: true, logoUrl: true } },
+      teamB: { select: { id: true, code: true, name: true, logoUrl: true } },
+    },
+  });
+  if (!match) {
+    throw new NotFoundError(`Match not found: ${matchId}`);
+  }
+
+  const winner =
+    options.winnerTeamId === match.teamA.id
+      ? match.teamA
+      : options.winnerTeamId === match.teamB.id
+        ? match.teamB
+        : Math.random() < 0.5
+          ? match.teamA
+          : match.teamB;
+  const loser = winner.id === match.teamA.id ? match.teamB : match.teamA;
+  const decision: 'bat' | 'bowl' =
+    options.decision ?? (Math.random() < 0.5 ? 'bat' : 'bowl');
+  const startLive = Boolean(options.startLive ?? true);
+
+  const battingFirst = decision === 'bat' ? winner : loser;
+  const bowlingFirst = decision === 'bat' ? loser : winner;
+
+  const updated = await prisma.$transaction(
+    async (tx) => {
+      await tx.ball.deleteMany({ where: { matchId } });
+      return tx.match.update({
+        where: { id: matchId },
+        data: {
+          status: startLive ? MatchStatus.live : MatchStatus.upcoming,
+          currentInnings: 1,
+          innings1BattingTeamId: battingFirst.id,
+          innings2BattingTeamId: bowlingFirst.id,
+          innings1Summary: null,
+          innings2Summary: null,
+        },
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          currentInnings: true,
+          lastSeq: true,
+          updatedAt: true,
+        },
+      });
+    },
+    { maxWait: 10_000, timeout: 20_000 }
+  );
+
+  invalidateMatchesCache();
+  invalidateNewsCache();
+  invalidateRankingsCache();
+
+  return {
+    match: updated,
+    toss: {
+      matchId,
+      teamA: match.teamA,
+      teamB: match.teamB,
+      winner,
+      decision,
+      battingFirst,
+      bowlingFirst,
+      startLive,
+      timestamp: new Date().toISOString(),
+    },
+  };
 }
 
 export async function listBlockedChatMessages(matchId?: string, limit = 50) {

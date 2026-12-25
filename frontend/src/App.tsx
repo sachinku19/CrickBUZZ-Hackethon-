@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowLeft,
   ClipboardList,
+  Info,
   LayoutGrid,
   ListOrdered,
   LogIn,
@@ -39,6 +40,7 @@ import { ChatPanel } from './components/ChatPanel.tsx';
 import { CricketLoader } from './components/CricketLoader.tsx';
 import { FloatingReactionsLayer, type FloatingReaction } from './components/LiveReactions.tsx';
 import { MatchHeroWinCard } from './components/MatchHeroWinCard.tsx';
+import { MatchInfoPanel } from './components/MatchInfoPanel.tsx';
 import { MatchesPage, type FormatFilter, type StatusFilter } from './components/MatchesPage.tsx';
 import { MatchNewsFeed } from './components/MatchNewsFeed.tsx';
 import { NewsArticlePage } from './components/NewsArticlePage.tsx';
@@ -50,6 +52,7 @@ import { Scorecard } from './components/Scorecard.tsx';
 import { Scoreboard, type ScoreboardCelebration } from './components/Scoreboard.tsx';
 import { ShareCardModal } from './components/ShareCardModal.tsx';
 import { SquadsPanel } from './components/SquadsPanel.tsx';
+import { TossOverlay } from './components/TossOverlay.tsx';
 import { useAppleSmoothScroll } from './hooks/useAppleSmoothScroll.ts';
 import { useAuth } from './hooks/useAuth.ts';
 import { useMatchSocket } from './hooks/useMatchSocket.ts';
@@ -65,11 +68,12 @@ import type {
   MatchSummary,
   PredictionItem,
   RankingsResponse,
+  TossEvent,
   WsFrame,
 } from './types/match.ts';
 import styles from './App.module.css';
 
-type TabKey = 'commentary' | 'scorecard' | 'overs' | 'squads' | 'graph' | 'predict' | 'chat' | 'ask' | 'admin';
+type TabKey = 'commentary' | 'info' | 'scorecard' | 'overs' | 'squads' | 'graph' | 'predict' | 'chat' | 'ask' | 'admin';
 
 function readMatchIdFromUrl(): string | null {
   const params = new URLSearchParams(window.location.search);
@@ -114,6 +118,19 @@ function getOfflineCacheKey(matchId: string): string {
   return `krikbuzz_offline_match_${matchId}`;
 }
 
+function getTossCacheKey(matchId: string): string {
+  return `krikbuzz_toss_${matchId}`;
+}
+
+function readTossCache(matchId: string): TossEvent | null {
+  try {
+    const raw = localStorage.getItem(getTossCacheKey(matchId));
+    return raw ? (JSON.parse(raw) as TossEvent) : null;
+  } catch {
+    return null;
+  }
+}
+
 function readOfflineCache(matchId: string): MatchDetailsResponse | null {
   try {
     const raw = localStorage.getItem(getOfflineCacheKey(matchId));
@@ -135,6 +152,8 @@ export default function App() {
   const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([]);
   const [activePlayerId, setActivePlayerId] = useState<number | null>(null);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [activeToss, setActiveToss] = useState<TossEvent | null>(null);
+  const [lastToss, setLastToss] = useState<TossEvent | null>(null);
   useAppleSmoothScroll();
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(() => readMatchIdFromUrl());
   const [selectedNewsId, setSelectedNewsId] = useState<string | null>(() => readNewsIdFromUrl());
@@ -637,6 +656,52 @@ export default function App() {
         return;
       }
 
+      if (frame.type === 'match_reset' && frame.matchId === selectedMatchId) {
+        setRecentBalls([]);
+        setCelebration(null);
+        setLastToss(null);
+        try {
+          localStorage.removeItem(getTossCacheKey(selectedMatchId));
+        } catch {
+          // Ignore storage error
+        }
+        void refreshMatch(selectedMatchId);
+        void loadMatchesList();
+        return;
+      }
+
+      if (frame.type === 'match_status') {
+        setMatches((prev) =>
+          prev.map((m) => (m.id === frame.matchId ? { ...m, status: frame.status } : m))
+        );
+        if (frame.matchId === selectedMatchId) {
+          setDetails((prev) =>
+            prev
+              ? {
+                ...prev,
+                match: { ...prev.match, status: frame.status },
+                scoreboard: { ...prev.scoreboard, status: frame.status },
+              }
+              : prev
+          );
+          if (frame.status === 'live' || frame.status === 'completed') {
+            void refreshMatch(selectedMatchId);
+          }
+        }
+        return;
+      }
+
+      if (frame.type === 'toss' && frame.matchId === selectedMatchId) {
+        setRecentBalls([]);
+        setCelebration(null);
+        setActiveToss(frame);
+        setLastToss(frame);
+        writeJsonCache(getTossCacheKey(selectedMatchId), frame);
+        void refreshMatch(selectedMatchId);
+        void loadMatchesList();
+        return;
+      }
+
       if (frame.type === 'ball') {
         if (frame.matchId !== selectedMatchId) return;
         setIsOfflineCached(false);
@@ -861,6 +926,7 @@ export default function App() {
     selectedMatchIdRef.current = selectedMatchId;
     setLoading(true);
     setWsTarget(null);
+    setLastToss(readTossCache(selectedMatchId));
     const cached = readOfflineCache(selectedMatchId);
     const hubMatch = matchesRef.current.find((m) => m.id === selectedMatchId) ?? null;
     // Never flash an outdated localStorage snapshot while online: only pre-paint it if
@@ -926,6 +992,7 @@ export default function App() {
 
   const tabs: Array<{ key: TabKey; label: string; icon: ReactNode }> = [
     { key: 'commentary', label: 'Live', icon: <Activity size={14} aria-hidden="true" /> },
+    { key: 'info', label: 'Info', icon: <Info size={14} aria-hidden="true" /> },
     { key: 'scorecard', label: 'Scorecard', icon: <ClipboardList size={14} aria-hidden="true" /> },
     { key: 'overs', label: 'Overs', icon: <ListOrdered size={14} aria-hidden="true" /> },
     { key: 'squads', label: 'Squads', icon: <Users size={14} aria-hidden="true" /> },
@@ -1327,6 +1394,13 @@ export default function App() {
                       />
                     )}
 
+                    {activeTab === 'info' && (
+                      <MatchInfoPanel
+                        details={details}
+                        toss={lastToss?.matchId === selectedMatchId ? lastToss : null}
+                        onSelectPlayer={(id) => setActivePlayerId(id)}
+                      />
+                    )}
                     {activeTab === 'scorecard' && (
                       <Scorecard details={details} recentBalls={recentBalls} />
                     )}
@@ -1368,7 +1442,16 @@ export default function App() {
                       <AdminPanel
                         matchId={selectedMatchId}
                         currentStatus={details.match.status}
+                        teamA={details.match.teamA}
+                        teamB={details.match.teamB}
                         token={token}
+                        onTossConducted={(toss) => {
+                          setRecentBalls([]);
+                          setCelebration(null);
+                          setActiveToss(toss);
+                          setLastToss(toss);
+                          writeJsonCache(getTossCacheKey(selectedMatchId), toss);
+                        }}
                         onChanged={() => {
                           void refreshMatch(selectedMatchId);
                           void loadMatchesList();
@@ -1393,6 +1476,10 @@ export default function App() {
           onLogin={login}
           onSignup={signup}
         />
+      )}
+
+      {activeToss && (
+        <TossOverlay toss={activeToss} onClose={() => setActiveToss(null)} />
       )}
 
       <FloatingReactionsLayer reactions={floatingReactions} />

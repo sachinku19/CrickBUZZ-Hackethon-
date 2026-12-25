@@ -10,6 +10,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import {
+  conductMatchToss,
   fetchAdminTeams,
   fetchBlockedModeration,
   simulateBall,
@@ -17,18 +18,29 @@ import {
   uploadPlayerImageFile,
   uploadTeamLogoFile,
 } from '../api/client.ts';
-import type { BlockedChatItem, MatchStatus, TeamWithPlayers } from '../types/match.ts';
+import type { BlockedChatItem, MatchStatus, TeamInfo, TeamWithPlayers, TossEvent } from '../types/match.ts';
 import { Avatar } from './Avatar.tsx';
 import styles from './Panel.module.css';
 
 interface AdminPanelProps {
   matchId: string;
   currentStatus: MatchStatus;
+  teamA?: TeamInfo;
+  teamB?: TeamInfo;
   token: string;
   onChanged: () => void;
+  onTossConducted?: (toss: TossEvent) => void;
 }
 
-export function AdminPanel({ matchId, currentStatus, token, onChanged }: AdminPanelProps) {
+export function AdminPanel({
+  matchId,
+  currentStatus,
+  teamA,
+  teamB,
+  token,
+  onChanged,
+  onTossConducted,
+}: AdminPanelProps) {
   const [teams, setTeams] = useState<TeamWithPlayers[]>([]);
   const [blocked, setBlocked] = useState<BlockedChatItem[]>([]);
   const [status, setStatus] = useState<MatchStatus>(currentStatus);
@@ -40,6 +52,14 @@ export function AdminPanel({ matchId, currentStatus, token, onChanged }: AdminPa
   const [uploadingPlayer, setUploadingPlayer] = useState(false);
   const [savingStatus, setSavingStatus] = useState(false);
   const [statusSaved, setStatusSaved] = useState(false);
+  const [tossing, setTossing] = useState(false);
+  const [tossWinnerId, setTossWinnerId] = useState<string>('random');
+  const [tossDecision, setTossDecision] = useState<'random' | 'bat' | 'bowl'>('random');
+  const [tossStartLive, setTossStartLive] = useState(true);
+
+  useEffect(() => {
+    setStatus(currentStatus);
+  }, [currentStatus]);
   const [simulating, setSimulating] = useState(false);
   const savedTimerRef = useRef<number | null>(null);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -115,13 +135,40 @@ export function AdminPanel({ matchId, currentStatus, token, onChanged }: AdminPa
         text:
           status === 'live'
             ? 'Match is now LIVE — automatic ball-by-ball simulation has started!'
-            : `Match status updated to "${status}".`,
+            : status === 'upcoming'
+              ? 'Match reset to UPCOMING (0/0, fresh match ready for toss).'
+              : `Match status updated to "${status}".`,
       });
       onChanged();
     } catch (err) {
       setNotice({ kind: 'err', text: err instanceof Error ? err.message : 'Update failed' });
     } finally {
       setSavingStatus(false);
+    }
+  }
+
+  async function handleConductToss() {
+    setTossing(true);
+    setNotice(null);
+    try {
+      const payload: { winnerTeamId?: number; decision?: 'bat' | 'bowl'; startLive?: boolean } = {
+        startLive: tossStartLive,
+      };
+      if (tossWinnerId !== 'random') payload.winnerTeamId = Number(tossWinnerId);
+      if (tossDecision !== 'random') payload.decision = tossDecision;
+
+      const res = await conductMatchToss(matchId, payload, token);
+      onTossConducted?.(res.toss);
+      setStatus(res.match.status);
+      setNotice({
+        kind: 'ok',
+        text: `${res.toss.winner.name} won the toss and elected to ${res.toss.decision.toUpperCase()} first! (${res.toss.battingFirst.code} batting 1st).`,
+      });
+      onChanged();
+    } catch (err) {
+      setNotice({ kind: 'err', text: err instanceof Error ? err.message : 'Toss failed' });
+    } finally {
+      setTossing(false);
     }
   }
 
@@ -256,6 +303,108 @@ export function AdminPanel({ matchId, currentStatus, token, onChanged }: AdminPa
             <span>{notice.text}</span>
           </div>
         )}
+      </section>
+
+      <section className={`${styles.card} ${styles.tossCard}`} aria-label="Official match coin toss">
+        <svg
+          className={styles.tossCoinBg}
+          viewBox="0 0 180 180"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <defs>
+            <radialGradient id="kbCoinGrad" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stopColor="#fef08a" />
+              <stop offset="52%" stopColor="#f59e0b" />
+              <stop offset="100%" stopColor="#b45309" />
+            </radialGradient>
+          </defs>
+          <circle cx="90" cy="90" r="82" fill="url(#kbCoinGrad)" />
+          <circle cx="90" cy="90" r="72" fill="none" stroke="#fef3c7" strokeWidth="3" strokeDasharray="6 5" />
+          <circle cx="90" cy="90" r="56" fill="none" stroke="#78350f" strokeWidth="2.5" opacity="0.55" />
+          <path d="M52 128 L128 52" stroke="#78350f" strokeWidth="4" strokeLinecap="round" opacity="0.45" />
+          <path d="M52 52 L128 128" stroke="#78350f" strokeWidth="4" strokeLinecap="round" opacity="0.45" />
+          <text
+            x="90"
+            y="98"
+            textAnchor="middle"
+            fontSize="26"
+            fontWeight="900"
+            letterSpacing="4"
+            fill="#451a03"
+            opacity="0.7"
+          >
+            TOSS
+          </text>
+        </svg>
+
+        <div className={styles.tossInner}>
+          <div className={styles.cardHeader}>
+            <h3 className={styles.cardTitle}>
+              <Play size={16} color="#d97706" aria-hidden="true" />
+              Official Coin Toss Ceremony
+            </h3>
+            <span className={styles.tossBadge}>3D Live Toss</span>
+          </div>
+          <p className={styles.sub}>
+            Flip the 3D coin to decide who bats or bowls first. Resets the match cleanly from 0.0 and broadcasts the ceremony live to every viewer.
+          </p>
+
+          <div className={styles.tossGrid}>
+            <select
+              className={styles.tossSelect}
+              value={tossWinnerId}
+              onChange={(e) => setTossWinnerId(e.target.value)}
+              aria-label="Toss winner"
+              disabled={tossing}
+            >
+              <option value="random">Fair Coin Flip (Random)</option>
+              {teamA && <option value={String(teamA.id)}>{teamA.name} wins</option>}
+              {teamB && <option value={String(teamB.id)}>{teamB.name} wins</option>}
+            </select>
+
+            <select
+              className={styles.tossSelect}
+              value={tossDecision}
+              onChange={(e) => setTossDecision(e.target.value as 'random' | 'bat' | 'bowl')}
+              aria-label="Toss decision"
+              disabled={tossing}
+            >
+              <option value="random">Random Bat / Bowl</option>
+              <option value="bat">Elect to Bat First</option>
+              <option value="bowl">Elect to Bowl First</option>
+            </select>
+          </div>
+
+          <div className={styles.tossFooterRow}>
+            <label className={styles.tossCheckbox}>
+              <input
+                type="checkbox"
+                checked={tossStartLive}
+                onChange={(e) => setTossStartLive(e.target.checked)}
+                disabled={tossing}
+              />
+              Start Live after toss
+            </label>
+
+            <button
+              type="button"
+              className={styles.tossBtn}
+              onClick={() => void handleConductToss()}
+              disabled={tossing}
+              aria-busy={tossing}
+            >
+              {tossing ? (
+                <>
+                  <Loader2 size={14} className={styles.spinIcon} aria-hidden="true" />
+                  Flipping Coin…
+                </>
+              ) : (
+                'Flip Coin & Toss'
+              )}
+            </button>
+          </div>
+        </div>
       </section>
 
       <section className={styles.card} aria-label="Country flags and team logos">

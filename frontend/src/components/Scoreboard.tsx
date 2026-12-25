@@ -436,7 +436,13 @@ export function Scoreboard({
             </div>
           </div>
 
-          {scoreboard.resultText && (
+          {match.status === 'innings_break' && (
+            <p className={styles.inningsBreakText} role="status" aria-live="polite">
+              Innings Break
+            </p>
+          )}
+
+          {scoreboard.resultText && match.status !== 'innings_break' && (
             <p
               className={`${styles.resultBanner} ${
                 match.status === 'completed' || /won by|tied/i.test(scoreboard.resultText)

@@ -225,6 +225,18 @@ export interface BlockedChatItem {
   createdAt: string;
 }
 
+export interface TossEvent {
+  matchId: string;
+  teamA: TeamInfo;
+  teamB: TeamInfo;
+  winner: TeamInfo;
+  decision: 'bat' | 'bowl';
+  battingFirst: TeamInfo;
+  bowlingFirst: TeamInfo;
+  startLive: boolean;
+  timestamp: string;
+}
+
 export type WsFrame =
   | ({ type: 'ball'; looped?: boolean } & BallEvent)
   | { type: 'commentary'; matchId: string; seq: number; commentary: string }
@@ -232,6 +244,9 @@ export type WsFrame =
   | { type: 'over_scored'; matchId: string; innings: number; over: number; actualRuns: number; bucket: PredictionBucket; scoredCount: number }
   | { type: 'innings_summary'; matchId: string; innings: number; summary: string }
   | { type: 'reaction'; matchId: string; emoji: string; id: string; ts: number }
+  | { type: 'match_reset'; matchId: string; status: MatchStatus }
+  | { type: 'match_status'; matchId: string; status: MatchStatus }
+  | ({ type: 'toss' } & TossEvent)
   | { type: 'connected'; matchId: string; since: number; serverTime: string }
   | { type: 'replay_error'; matchId: string; since: number; message: string };
 
