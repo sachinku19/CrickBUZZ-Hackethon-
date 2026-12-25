@@ -159,35 +159,38 @@ export async function updateMatchStatus(matchId: string, status: MatchStatus) {
       (match.currentInnings === 2 && currentSummary.isComplete);
   }
 
-  const updated = await prisma.$transaction(async (tx) => {
-    if (shouldRestart) {
-      // Clear finished match balls so auto-simulation starts fresh immediately,
-      // while keeping lastSeq strictly rising forever so WebSockets never stall.
-      await tx.ball.deleteMany({ where: { matchId } });
-    }
+  const updated = await prisma.$transaction(
+    async (tx) => {
+      if (shouldRestart) {
+        // Clear finished match balls so auto-simulation starts fresh immediately,
+        // while keeping lastSeq strictly rising forever so WebSockets never stall.
+        await tx.ball.deleteMany({ where: { matchId } });
+      }
 
-    return tx.match.update({
-      where: { id: matchId },
-      data: {
-        status,
-        ...(shouldRestart
-          ? {
-              currentInnings: 1,
-              innings1Summary: null,
-              innings2Summary: null,
-            }
-          : {}),
-      },
-      select: {
-        id: true,
-        title: true,
-        status: true,
-        currentInnings: true,
-        lastSeq: true,
-        updatedAt: true,
-      },
-    });
-  });
+      return tx.match.update({
+        where: { id: matchId },
+        data: {
+          status,
+          ...(shouldRestart
+            ? {
+                currentInnings: 1,
+                innings1Summary: null,
+                innings2Summary: null,
+              }
+            : {}),
+        },
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          currentInnings: true,
+          lastSeq: true,
+          updatedAt: true,
+        },
+      });
+    },
+    { maxWait: 10_000, timeout: 20_000 }
+  );
 
   invalidateMatchesCache();
   invalidateNewsCache();

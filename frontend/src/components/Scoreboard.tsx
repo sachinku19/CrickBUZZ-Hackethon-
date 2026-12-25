@@ -3,6 +3,7 @@ import {
   Bell,
   BellOff,
   RefreshCw,
+  Trophy,
   Volume2,
   VolumeX,
   WifiOff,
@@ -13,6 +14,7 @@ import type { SocketStatus } from '../hooks/useMatchSocket.ts';
 import { AnimatedNumber } from './AnimatedNumber.tsx';
 import { Avatar } from './Avatar.tsx';
 import { LiveReactionsBar } from './LiveReactions.tsx';
+import { computePlayerOfTheMatch } from '../utils/playerOfTheMatch.ts';
 import styles from './Scoreboard.module.css';
 
 export interface ScoreboardCelebration {
@@ -166,6 +168,7 @@ export function Scoreboard({
 
   const targetRuns =
     match.currentInnings === 2 ? scoreboard.innings1.runs + 1 : null;
+  const potm = match.status === 'completed' ? computePlayerOfTheMatch(details) : null;
   const ballsRemaining =
     match.currentInnings === 2
       ? Math.max(0, match.oversPerInnings * 6 - scoreboard.innings2.legalBalls)
@@ -445,6 +448,61 @@ export function Scoreboard({
             >
               {scoreboard.resultText}
             </p>
+          )}
+
+          {potm && (
+            <button
+              type="button"
+              className={styles.potmCard}
+              onClick={() => onSelectPlayer?.(potm.playerId)}
+              title={`View ${potm.name} career profile`}
+              aria-label={`Player of the Match: ${potm.name}`}
+            >
+              <div className={styles.potmAvatarWrap}>
+                <Avatar name={potm.name} imageUrl={potm.imageUrl} size={46} tone="secondary" />
+                <span className={styles.potmTrophyPin} aria-hidden="true">
+                  <Trophy size={10} />
+                </span>
+              </div>
+
+              <div className={styles.potmContent}>
+                <span className={styles.potmKicker}>
+                  <Trophy size={11} aria-hidden="true" />
+                  Player of the Match
+                </span>
+                <div className={styles.potmNameRow}>
+                  <span className={styles.potmName}>{potm.name}</span>
+                  {potm.team?.logoUrl && (
+                    <img
+                      src={potm.team.logoUrl}
+                      alt={potm.team.code}
+                      className={styles.potmFlag}
+                      referrerPolicy="no-referrer"
+                    />
+                  )}
+                  {potm.team && <span className={styles.potmTeamCode}>{potm.team.code}</span>}
+                </div>
+                <div className={styles.potmStatRow}>
+                  {potm.batLine && (
+                    <span className={styles.potmStatChip}>
+                      <span className={styles.potmStatKey}>BAT</span>
+                      {potm.batLine}
+                    </span>
+                  )}
+                  {potm.bowlLine && (
+                    <span className={styles.potmStatChip}>
+                      <span className={styles.potmStatKey}>BOWL</span>
+                      {potm.bowlLine}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className={styles.potmImpactBox}>
+                <span className={styles.potmImpactLabel}>MVP Index</span>
+                <span className={styles.potmImpactValue}>{potm.impactScore}</span>
+              </div>
+            </button>
           )}
 
           {latestBall && (

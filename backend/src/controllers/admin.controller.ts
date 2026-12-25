@@ -40,14 +40,13 @@ export async function updateMatchStatusController(req: Request, res: Response): 
   const { status } = req.body as UpdateMatchStatusInput;
   const match = await updateMatchStatus(matchId, status as MatchStatus);
 
-  // Immediately emit the first live delivery so the user sees action with zero wait.
+  // Return 200 OK immediately; emit the first live delivery asynchronously so slow hosted DB
+  // latency never blocks or times out the Save Status response.
   if (status === MatchStatus.live) {
     const wsHub = req.app.locals.wsHub as WsHub | undefined;
-    try {
-      await simulateNextBall(matchId, { wsHub });
-    } catch {
+    void simulateNextBall(matchId, { wsHub }).catch(() => {
       // Non-fatal: background simulator will pick up on next tick.
-    }
+    });
   }
 
   res.status(200).json({ match });

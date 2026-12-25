@@ -741,6 +741,7 @@ export async function simulateNextBall(
     options.wsHub.broadcast(matchId, {
       type: 'ball',
       ...result.ball,
+      looped: result.looped,
       scoreboard: {
         runs: result.scoreboard.runs,
         wickets: result.scoreboard.wickets,

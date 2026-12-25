@@ -226,7 +226,7 @@ export interface BlockedChatItem {
 }
 
 export type WsFrame =
-  | ({ type: 'ball' } & BallEvent)
+  | ({ type: 'ball'; looped?: boolean } & BallEvent)
   | { type: 'commentary'; matchId: string; seq: number; commentary: string }
   | ({ type: 'chat' } & ChatMessageItem)
   | { type: 'over_scored'; matchId: string; innings: number; over: number; actualRuns: number; bucket: PredictionBucket; scoredCount: number }

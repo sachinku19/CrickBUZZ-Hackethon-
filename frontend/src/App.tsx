@@ -440,12 +440,19 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    // Load live matches first; news runs in parallel; secondary external feed defers slightly.
-    void loadMatchesList();
-    void loadCricketNews();
-    const extTimer = setTimeout(() => {
+    let extStarted = false;
+    const startExternalFeed = () => {
+      if (extStarted) return;
+      extStarted = true;
       void loadExternalFeed();
-    }, 350);
+    };
+
+    // Priority 1: Load MySQL matches & news first with zero competition from external API.
+    // Priority 2: Load third-party CricketData API silently in the background AFTER SQL finishes.
+    void Promise.allSettled([loadMatchesList(), loadCricketNews()]).finally(() => {
+      startExternalFeed();
+    });
+    const extFallbackTimer = setTimeout(startExternalFeed, 3_500);
 
     // WebSocket handles real-time ball ticks; light background sync keeps statuses & news fresh.
     const matchesTimer = setInterval(() => {
@@ -456,7 +463,7 @@ export default function App() {
     }, 20_000);
 
     return () => {
-      clearTimeout(extTimer);
+      clearTimeout(extFallbackTimer);
       clearInterval(matchesTimer);
       clearInterval(newsTimer);
     };
@@ -625,8 +632,14 @@ export default function App() {
 
       if (!selectedMatchId || selectedMatchIdRef.current !== selectedMatchId) return;
 
+      if (frame.type === 'connected') {
+        setIsOfflineCached(false);
+        return;
+      }
+
       if (frame.type === 'ball') {
         if (frame.matchId !== selectedMatchId) return;
+        setIsOfflineCached(false);
         const incomingBall: BallEvent = frame;
         const ballAgeMs = incomingBall.createdAt
           ? Date.now() - Date.parse(incomingBall.createdAt)
@@ -634,9 +647,19 @@ export default function App() {
         const isLiveDelivery = !Number.isFinite(ballAgeMs) || ballAgeMs < 15_000;
 
         setRecentBalls((prev) => {
-          const nextBalls = prev.some((b) => b.seq === incomingBall.seq)
-            ? prev
-            : [incomingBall, ...prev].slice(0, 30);
+          const latestPrev = prev[0];
+          const didRestartLoop =
+            Boolean(frame.looped) ||
+            (latestPrev !== undefined &&
+              (incomingBall.innings < latestPrev.innings ||
+                (incomingBall.innings === latestPrev.innings &&
+                  incomingBall.over < latestPrev.over)));
+
+          const nextBalls = didRestartLoop
+            ? [incomingBall]
+            : prev.some((b) => b.seq === incomingBall.seq)
+              ? prev
+              : [incomingBall, ...prev].slice(0, 30);
 
           setDetails((prevDetails) => {
             if (!prevDetails || prevDetails.match.id !== selectedMatchId) return prevDetails;
@@ -865,6 +888,24 @@ export default function App() {
     void refreshChat(selectedMatchId);
     void refreshPredictionsAndBoard(selectedMatchId);
   }, [loadCricketNews, loadMatchesList, refreshChat, refreshMatch, refreshPredictionsAndBoard, selectedMatchId, setBaselineSeq]);
+
+  // Auto-recover immediately whenever the match falls back to OFFLINE CACHE or the
+  // WebSocket drops (e.g. Render cold start/restart) so the scoreboard never gets stuck.
+  useEffect(() => {
+    if (!selectedMatchId) return;
+    if (!isOfflineCached && wsStatus === 'open') return;
+
+    const retryTimer = setInterval(() => {
+      void refreshMatch(selectedMatchId).then((data) => {
+        if (data && selectedMatchIdRef.current === selectedMatchId) {
+          setBaselineSeq(data.match.lastSeq);
+          setWsTarget({ matchId: selectedMatchId, since: data.match.lastSeq });
+        }
+      });
+    }, 4_000);
+
+    return () => clearInterval(retryTimer);
+  }, [isOfflineCached, refreshMatch, selectedMatchId, setBaselineSeq, wsStatus]);
 
   async function handleToggleNotifications() {
     if (!('Notification' in window)) {

@@ -89,21 +89,40 @@ export function useMatchSocket(
       ws.onclose = () => {
         if (closed) return;
         setStatus('reconnecting');
-        const baseDelay = Math.min(10000, 1000 * 2 ** attemptRef.current);
-        const jitter = Math.floor(Math.random() * 400);
+        const baseDelay = Math.min(4000, 750 * 2 ** attemptRef.current);
+        const jitter = Math.floor(Math.random() * 250);
         attemptRef.current += 1;
         retryTimer = setTimeout(connect, baseDelay + jitter);
       };
 
       ws.onerror = () => {
-        if (!closed) setStatus('error');
+        if (!closed) setStatus('reconnecting');
       };
     }
+
+    const triggerImmediateReconnect = () => {
+      if (closed) return;
+      if (document.visibilityState === 'hidden') return;
+      const ws = socketRef.current;
+      if (!ws || (ws.readyState !== WebSocket.OPEN && ws.readyState !== WebSocket.CONNECTING)) {
+        if (retryTimer) {
+          clearTimeout(retryTimer);
+          retryTimer = null;
+        }
+        attemptRef.current = 0;
+        connect();
+      }
+    };
+
+    window.addEventListener('online', triggerImmediateReconnect);
+    document.addEventListener('visibilitychange', triggerImmediateReconnect);
 
     connectTimer = setTimeout(connect, 0);
 
     return () => {
       closed = true;
+      window.removeEventListener('online', triggerImmediateReconnect);
+      document.removeEventListener('visibilitychange', triggerImmediateReconnect);
       if (connectTimer) clearTimeout(connectTimer);
       if (retryTimer) clearTimeout(retryTimer);
       const ws = socketRef.current;

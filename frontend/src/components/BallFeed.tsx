@@ -124,8 +124,28 @@ function buildEndOfOverMap(
   return result;
 }
 
+/**
+ * Keeps only deliveries from the latest contiguous match pass (newest-first).
+ * If a match looped back from e.g. innings 2 over 18 -> innings 1 over 0.1,
+ * older loop balls underneath 0.1 are stripped immediately.
+ */
+function prunePreviousLoopBalls(balls: BallEvent[]): BallEvent[] {
+  if (balls.length <= 1) return balls;
+  const result: BallEvent[] = [balls[0]!];
+  for (let i = 1; i < balls.length; i += 1) {
+    const prev = balls[i - 1]!;
+    const curr = balls[i]!;
+    if (curr.innings > prev.innings || (curr.innings === prev.innings && curr.over > prev.over)) {
+      break;
+    }
+    result.push(curr);
+  }
+  return result;
+}
+
 export function BallFeed({ balls, details }: BallFeedProps) {
-  const endOfOverBeforeSeq = buildEndOfOverMap(balls, details);
+  const activeBalls = prunePreviousLoopBalls(balls);
+  const endOfOverBeforeSeq = buildEndOfOverMap(activeBalls, details);
 
   return (
     <section className={styles.card} aria-label="Ball-by-ball commentary">
@@ -134,16 +154,16 @@ export function BallFeed({ balls, details }: BallFeedProps) {
           <Activity size={14} color="var(--primary)" aria-hidden="true" />
           Ball-by-Ball Commentary
         </h3>
-        <span className={styles.count}>{balls.length} balls</span>
+        <span className={styles.count}>{activeBalls.length} balls</span>
       </div>
 
-      {balls.length === 0 ? (
+      {activeBalls.length === 0 ? (
         <div className={styles.empty}>
           No deliveries yet. The live demo simulator emits a new ball every 2.5 seconds.
         </div>
       ) : (
         <ol className={styles.list}>
-          {balls.map((ball) => {
+          {activeBalls.map((ball) => {
             const badge = getBadgeInfo(ball);
             const overEnd = endOfOverBeforeSeq.get(ball.seq);
 
