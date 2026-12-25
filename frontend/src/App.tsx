@@ -154,6 +154,7 @@ export default function App() {
   const [showShareModal, setShowShareModal] = useState(false);
   const [activeToss, setActiveToss] = useState<TossEvent | null>(null);
   const [lastToss, setLastToss] = useState<TossEvent | null>(null);
+  const lastTossTimestampRef = useRef<string | null>(null);
   useAppleSmoothScroll();
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(() => readMatchIdFromUrl());
   const [selectedNewsId, setSelectedNewsId] = useState<string | null>(() => readNewsIdFromUrl());
@@ -660,6 +661,7 @@ export default function App() {
         setRecentBalls([]);
         setCelebration(null);
         setLastToss(null);
+        lastTossTimestampRef.current = null;
         try {
           localStorage.removeItem(getTossCacheKey(selectedMatchId));
         } catch {
@@ -692,6 +694,12 @@ export default function App() {
       }
 
       if (frame.type === 'toss' && frame.matchId === selectedMatchId) {
+        // Deduplicate so the admin who triggered the toss never gets a second coin spin
+        // when the WebSocket broadcast echoes back right after the HTTP response.
+        if (lastTossTimestampRef.current === frame.timestamp) {
+          return;
+        }
+        lastTossTimestampRef.current = frame.timestamp;
         setRecentBalls([]);
         setCelebration(null);
         setActiveToss(frame);
@@ -1369,7 +1377,8 @@ export default function App() {
 
                 <div className={styles.grid}>
                   <div
-                    className={`${styles.commentaryPane} ${activeTab !== 'commentary' ? styles.hiddenOnMobile : ''
+                    className={`${styles.commentaryPane} ${headerHidden ? styles.paneCompact : ''
+                      } ${activeTab !== 'commentary' ? styles.hiddenOnMobile : ''
                       }`}
                   >
                     <BallFeed balls={recentBalls} details={details} />
@@ -1377,7 +1386,7 @@ export default function App() {
 
                   <aside
                     key={activeTab}
-                    className={styles.tabContentPane}
+                    className={`${styles.tabContentPane} ${headerHidden ? styles.paneCompact : ''}`}
                     aria-label={
                       activeTab === 'commentary'
                         ? 'Match highlights sidebar'
@@ -1446,6 +1455,7 @@ export default function App() {
                         teamB={details.match.teamB}
                         token={token}
                         onTossConducted={(toss) => {
+                          lastTossTimestampRef.current = toss.timestamp;
                           setRecentBalls([]);
                           setCelebration(null);
                           setActiveToss(toss);

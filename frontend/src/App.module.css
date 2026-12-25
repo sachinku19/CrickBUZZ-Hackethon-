@@ -618,6 +618,33 @@
   .hiddenOnMobile {
     display: block;
   }
+
+  .commentaryPane,
+  .tabContentPane {
+    position: sticky;
+    top: 146px;
+    max-height: calc(100vh - 156px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    padding-bottom: 14px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    transition: top 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      max-height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .paneCompact {
+    top: 94px;
+    max-height: calc(100vh - 104px);
+  }
+
+  .commentaryPane::-webkit-scrollbar,
+  .tabContentPane::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
 }
 
 .tabContentPane {

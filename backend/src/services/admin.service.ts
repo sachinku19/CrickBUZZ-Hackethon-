@@ -1,6 +1,6 @@
 import { MatchStatus, ModerationStatus } from '@prisma/client';
 import { prisma } from '../config/db.js';
-import { NotFoundError } from '../utils/errors.js';
+import { BadRequestError, NotFoundError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 import { deleteImage, uploadImageFromBuffer } from './cloudinary.service.js';
 import { computeInningsSummary, type EngineBall } from './cricket-engine.service.js';
@@ -233,12 +233,24 @@ export async function conductMatchToss(
     select: {
       id: true,
       title: true,
+      status: true,
+      _count: { select: { balls: true } },
       teamA: { select: { id: true, code: true, name: true, logoUrl: true } },
       teamB: { select: { id: true, code: true, name: true, logoUrl: true } },
     },
   });
   if (!match) {
     throw new NotFoundError(`Match not found: ${matchId}`);
+  }
+
+  // Real cricket rule: toss is only allowed before a match starts (or after completion).
+  if (
+    (match.status === MatchStatus.live || match.status === MatchStatus.innings_break) &&
+    match._count.balls > 0
+  ) {
+    throw new BadRequestError(
+      'Toss is locked while a match is in progress. Set status to "upcoming" first.'
+    );
   }
 
   const winner =

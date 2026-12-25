@@ -147,7 +147,10 @@ export function AdminPanel({
     }
   }
 
+  const isMatchInProgress = currentStatus === 'live' || currentStatus === 'innings_break';
+
   async function handleConductToss() {
+    if (isMatchInProgress) return;
     setTossing(true);
     setNotice(null);
     try {
@@ -356,7 +359,7 @@ export function AdminPanel({
               value={tossWinnerId}
               onChange={(e) => setTossWinnerId(e.target.value)}
               aria-label="Toss winner"
-              disabled={tossing}
+              disabled={tossing || isMatchInProgress}
             >
               <option value="random">Fair Coin Flip (Random)</option>
               {teamA && <option value={String(teamA.id)}>{teamA.name} wins</option>}
@@ -368,7 +371,7 @@ export function AdminPanel({
               value={tossDecision}
               onChange={(e) => setTossDecision(e.target.value as 'random' | 'bat' | 'bowl')}
               aria-label="Toss decision"
-              disabled={tossing}
+              disabled={tossing || isMatchInProgress}
             >
               <option value="random">Random Bat / Bowl</option>
               <option value="bat">Elect to Bat First</option>
@@ -382,17 +385,18 @@ export function AdminPanel({
                 type="checkbox"
                 checked={tossStartLive}
                 onChange={(e) => setTossStartLive(e.target.checked)}
-                disabled={tossing}
+                disabled={tossing || isMatchInProgress}
               />
-              Start Live after toss
+              {isMatchInProgress ? 'Locked during live match — set upcoming to toss' : 'Start Live after toss'}
             </label>
 
             <button
               type="button"
               className={styles.tossBtn}
               onClick={() => void handleConductToss()}
-              disabled={tossing}
+              disabled={tossing || isMatchInProgress}
               aria-busy={tossing}
+              title={isMatchInProgress ? 'Set status to upcoming first to conduct a new toss' : 'Flip Coin & Toss'}
             >
               {tossing ? (
                 <>
